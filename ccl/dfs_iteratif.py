@@ -42,18 +42,3 @@ def ccl_dfs_iteratif(I, connexite=4):
                                 pile.append((nx, ny))
 
     return L, nb_composantes
-
-
-"""test par example de pdf"""
-
-I = [[1, 1, 0, 0, 1, 0],
-     [1, 0, 0, 1, 1, 0],
-     [0, 0, 0, 0, 0, 0],
-     [1, 1, 0, 1, 0, 0],
-     [0, 1, 0, 1, 1, 0]]
-
-L, nb = ccl_dfs_iteratif(I, 4)
-
-for ligne in L:
-    print(ligne)
-print("Nombre de composantes :", nb)
