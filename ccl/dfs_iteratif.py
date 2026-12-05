@@ -1,4 +1,7 @@
 def ccl_dfs_iteratif(I, connexite=4):
+    if connexite not in (4, 8):                                    
+        raise ValueError("La connectivité doit être 4 ou 8.")       
+
     H = len(I)
     W = len(I[0])
 
