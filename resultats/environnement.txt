@@ -1,0 +1,9 @@
+Système            : Windows-11-10.0.26300-SP0
+Processeur         : Intel64 Family 6 Model 154 Stepping 4, GenuineIntel
+Cœurs logiques     : 12
+RAM                : 15.7 Go
+Python             : 3.13.7 (CPython)
+NumPy              : 2.5.3
+Matplotlib         : 3.11.2
+Horloge            : time.perf_counter() (résolution 1.0e-07 s)
+Date               : 2026-12-13 12:26
