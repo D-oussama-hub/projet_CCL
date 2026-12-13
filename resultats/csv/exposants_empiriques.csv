@@ -1,0 +1,7 @@
+﻿algo;connexite;exposant_temps;exposant_memoire
+DFS itératif;4;0,99;0,96
+DFS itératif;8;1,01;0,92
+DFS récursif;4;0,91;0,70
+DFS récursif;8;0,95;0,71
+Union-Find;4;1,02;0,79
+Union-Find;8;1,04;0,96
