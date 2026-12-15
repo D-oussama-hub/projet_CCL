@@ -6,7 +6,6 @@ import pytest
 from ccl.dfs_iteratif import ccl_dfs_iteratif
 
 
-# Exemple du sujet du projet
 PDF_IMAGE = [
     [1, 1, 0, 0, 1, 0],
     [1, 0, 0, 1, 1, 0],
@@ -23,7 +22,7 @@ PDF_EXPECTED = [
 ]
 
 
-# ---------- cas nominal ----------
+#cas nominal 
 
 @pytest.mark.parametrize("c", [4, 8])
 def test_pdf_example(c):
@@ -32,7 +31,7 @@ def test_pdf_example(c):
     assert labels == PDF_EXPECTED
 
 
-# ---------- différence 4 / 8 ----------
+#difference 4 / 8
 
 def test_connectivity_difference():
     image = [[1, 0], [0, 1]]
@@ -40,7 +39,7 @@ def test_connectivity_difference():
     assert ccl_dfs_iteratif(image, 8)[1] == 1
 
 
-# ---------- cas limites ----------
+#cas limites
 
 @pytest.mark.parametrize("c", [4, 8])
 def test_empty_image(c):
@@ -72,7 +71,7 @@ def test_single_column(c):
     assert ccl_dfs_iteratif([[1], [0], [1], [1]], c) == ([[1], [0], [2], [2]], 2)
 
 
-# ---------- damier ----------
+# damier
 
 def test_checkerboard():
     image = [[(i + j) % 2 for j in range(6)] for i in range(6)]
@@ -80,7 +79,7 @@ def test_checkerboard():
     assert ccl_dfs_iteratif(image, 8)[1] == 1    # tous reliés en diagonale
 
 
-# ---------- pire cas de profondeur (pile explicite) ----------
+#pire cas de profondeur (pile explicite)
 
 def test_snake_one_component():
     """Serpent : une seule composante qui parcourt toute l'image.
@@ -102,14 +101,13 @@ def test_large_full_image():
     assert all(v == 1 for row in labels for v in row)
 
 
-# ---------- erreurs ----------
-
+#erreurs
 def test_invalid_connectivity():
     with pytest.raises(ValueError):
         ccl_dfs_iteratif(PDF_IMAGE, 6)
 
 
-# ---------- validation croisée avec le vérificateur ----------
+# validation croisee avec le verificateur
 
 def test_verification_if_available():
     try:
@@ -121,7 +119,7 @@ def test_verification_if_available():
         assert verifier(PDF_IMAGE, labels, c)
 
 
-# ---------- validation croisée avec les 2 autres algos sur images aléatoires ----------
+#validation croisee avec les 2 autres algos sur images aleatoires
 
 def test_random_against_dfs_recursif_and_union_find():
     """Le DFS itératif doit donner exactement le même résultat que le
@@ -141,6 +139,9 @@ def test_random_against_dfs_recursif_and_union_find():
             assert ccl_dfs_recursif(image, c) == ref
             assert ccl_union_find(image, c) == ref
 
+def test_empty_list():
+    assert ccl_dfs_iteratif([], 4) == ([], 0)
+    assert ccl_dfs_iteratif([], 8) == ([], 0)
 
 if __name__ == "__main__":
     sys.exit(pytest.main([__file__, "-v"]))

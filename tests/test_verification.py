@@ -27,7 +27,7 @@ PDF_LABELS = [
 ]
 
 
-# ---------- critères de base ----------
+# criteres de base
 
 def test_pdf_example_valid():
     assert verifier(PDF_IMAGE, PDF_LABELS, 4)
@@ -42,18 +42,18 @@ def test_critere1_foreground_must_have_label():
 
 def test_critere2_background_must_be_zero():
     bad = [row[:] for row in PDF_LABELS]
-    bad[2][0] = 5                       # pixel 0 étiqueté
+    bad[2][0] = 5                       # pixel 0 etiquete
     assert not verifier(PDF_IMAGE, bad, 4)
 
 
 def test_critere3_connected_same_label():
     bad = [row[:] for row in PDF_LABELS]
-    bad[0][1] = 3                       # casse la connexité du 1er bloc
+    bad[0][1] = 3                       # casse la connexite du 1er bloc
     assert not verifier(PDF_IMAGE, bad, 4)
 
 
 def test_critere4_same_label_connected():
-    # Deux composantes distinctes reçoivent le MÊME label
+    #deux composantes distinctes reçoivent le meme label
     bad = [row[:] for row in PDF_LABELS]
     for i in range(len(bad)):
         for j in range(len(bad[0])):
@@ -62,7 +62,7 @@ def test_critere4_same_label_connected():
     assert not verifier(PDF_IMAGE, bad, 4)
 
 
-# ---------- validation croisée avec les 3 algorithmes ----------
+# validation croisee avec les 3 algorithmes
 
 def _trois_algos(image, c):
     yield ccl_dfs_iteratif(image, c)
@@ -87,7 +87,7 @@ def test_random_images_against_verifier():
                 assert verifier(image, labels, c)
 
 
-# ---------- robustesse / erreurs ----------
+# robustesse / erreurs
 
 def test_invalid_connectivity():
     with pytest.raises(ValueError):
@@ -124,7 +124,7 @@ def test_different_label_numbering_still_valid():
 
 def test_4_vs_8_difference():
     image = [[1, 0], [0, 1]]
-    # En 4-conn : 2 composantes
+    #en 4-conn : 2 composantes
     L4 = [[1, 0], [0, 2]]
     assert verifier(image, L4, 4)
     assert not verifier(image, L4, 8)      # 8-conn : 1 seule composante

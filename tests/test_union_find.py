@@ -10,8 +10,6 @@ from ccl.ccl_union_find import ccl_union_find
 from ccl.union_find import UnionFind, NaiveUnionFind
 
 def reference_dfs(image, connectivity):
-    """Reference independante : DFS iteratif, memes numeros de labels
-    (ordre de premiere apparition en balayage ligne par ligne)."""
     H, W = len(image), len(image[0])
     L = [[0] * W for _ in range(H)]
     nb = [(-1, 0), (1, 0), (0, -1), (0, 1)]
@@ -51,7 +49,6 @@ PDF_EXPECTED = [
 
 
 def comb(n):
-    """Peigne : dents verticales reliees par la derniere ligne."""
     image = [[1 if j % 2 == 0 else 0 for j in range(n)] for _ in range(n)]
     image[n - 1] = [1] * n
     return image
@@ -59,7 +56,7 @@ def comb(n):
 
 class TestUnionFindCCL(unittest.TestCase):
 
-    # --- Exemple du PDF (4 et 8 connectivites) ---
+    # exemple du PDF (4 et 8 connectivites)
     def test_pdf_example_4(self):
         labels, count = ccl_union_find(PDF_IMAGE, 4)
         self.assertEqual(labels, PDF_EXPECTED)
@@ -70,13 +67,13 @@ class TestUnionFindCCL(unittest.TestCase):
         self.assertEqual(labels, PDF_EXPECTED)
         self.assertEqual(count, 4)
 
-    # --- Difference 4 / 8 ---
+    # Difference 4 / 8 
     def test_connectivity_difference(self):
         image = [[1, 0], [0, 1]]
         self.assertEqual(ccl_union_find(image, 4)[1], 2)
         self.assertEqual(ccl_union_find(image, 8)[1], 1)
 
-    # --- Cas simples ---
+    # Cas simples 
     def test_empty_image(self):
         image = [[0, 0], [0, 0]]
         labels, count = ccl_union_find(image, 4)
@@ -98,10 +95,8 @@ class TestUnionFindCCL(unittest.TestCase):
         image = [[1, 0, 1], [0, 0, 0], [1, 0, 1]]
         self.assertEqual(ccl_union_find(image, 4)[1], 4)
 
-    # --- Formes qui forcent des fusions ---
+    # Formes qui forcent des fusions
     def test_u_shape_merge(self):
-        # Les deux branches du U recoivent des labels differents
-        # et ne sont fusionnees qu'a la derniere ligne.
         image = [
             [1, 0, 1],
             [1, 0, 1],
@@ -116,7 +111,7 @@ class TestUnionFindCCL(unittest.TestCase):
             for c in (4, 8):
                 self.assertEqual(ccl_union_find(comb(n), c)[1], 1)
 
-    # --- Verification croisee avec le DFS sur images aleatoires ---
+    # Verification croisee avec le DFS sur images aleatoires
     def test_random_against_dfs(self):
         rng = random.Random(42)
         for _ in range(500):
@@ -126,7 +121,7 @@ class TestUnionFindCCL(unittest.TestCase):
             for c in (4, 8):
                 self.assertEqual(ccl_union_find(image, c), reference_dfs(image, c))
 
-    # --- Le DSU naif donne le meme resultat ---
+    #le DSU naif donne le meme resultat
     def test_naive_dsu_same_result(self):
         rng = random.Random(7)
         for _ in range(200):
@@ -137,12 +132,12 @@ class TestUnionFindCCL(unittest.TestCase):
                     ccl_union_find(image, c, uf_class=NaiveUnionFind),
                     ccl_union_find(image, c, uf_class=UnionFind))
 
-    # --- Option validate=False ---
+    #option validate=False
     def test_validate_false_same_result(self):
         self.assertEqual(ccl_union_find(PDF_IMAGE, 8, validate=False),
                          ccl_union_find(PDF_IMAGE, 8, validate=True))
 
-    # --- Erreurs ---
+    # erreurs
     def test_invalid_connectivity(self):
         with self.assertRaises(ValueError):
             ccl_union_find([[1, 0]], 6)
