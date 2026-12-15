@@ -1,0 +1,665 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{array}
+\usepackage{float}
+\usepackage{geometry}
+\usepackage{titlesec}
+\usepackage{microtype}
+\usepackage{needspace}
+\geometry{top=2.2cm, bottom=2.2cm, left=2.2cm, right=2.2cm}
+\emergencystretch=2em
+
+\graphicspath{{Figures/}{../etudes/diagrammes/}{../resultats/graphes/}}
+
+% ==========================================
+% PALETTE
+% ==========================================
+\definecolor{cBleu}{HTML}{1F5F8B}
+\definecolor{cVert}{HTML}{2A9D6F}
+\definecolor{cOr}{HTML}{E07B39}
+\definecolor{cViolet}{HTML}{7B5EA7}
+\definecolor{cGris}{HTML}{F1F4F7}
+\definecolor{cEncre}{HTML}{22313F}
+\colorlet{cl0}{white}
+\colorlet{cl1}{cBleu!35}
+\colorlet{cl2}{cOr!40}
+\colorlet{cl3}{cVert!40}
+\colorlet{cl4}{cViolet!35}
+
+\usepackage[font=small,labelfont=bf,textfont=bf]{caption}
+
+\titleformat{\section}{\Large\bfseries\color{black}}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\large\bfseries\color{black}}{\thesubsection}{0.5em}{}
+
+\titlespacing*{\section}{0pt}{1.4em}{0.8em}
+\titlespacing*{\subsection}{0pt}{1em}{0.5em}
+
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, calc}
+
+\tikzset{
+    schema/.style={font=\small, >=Stealth, node distance=0.7cm},
+    bloc/.style={rectangle, rounded corners=4pt, draw=cEncre!45, line width=0.6pt,
+        minimum height=0.8cm, minimum width=2.4cm, align=center, inner sep=5pt,
+        font=\footnotesize, text=cEncre},
+    bgris/.style={bloc, fill=cGris, draw=cEncre!35},
+    bbleu/.style={bloc, fill=cBleu!13, draw=cBleu!70},
+    bvert/.style={bloc, fill=cVert!14, draw=cVert!75},
+    bor/.style={bloc, fill=cOr!16, draw=cOr!85},
+    bviolet/.style={bloc, fill=cViolet!13, draw=cViolet!70},
+    fleche/.style={-{Stealth[length=2.4mm]}, thick, draw=cEncre!60},
+    flecheverte/.style={-{Stealth[length=2.4mm]}, thick, draw=cVert!80},
+    titre/.style={font=\small\bfseries, text=cBleu},
+    note/.style={font=\scriptsize, text=cEncre!75, align=center},
+    pix/.style={draw=cEncre!35, minimum size=0.5cm, inner sep=0pt,
+        font=\scriptsize, text=cEncre}
+}
+
+\begin{document}
+
+% --- Page de garde ---
+\pagestyle{empty}
+\pagenumbering{gobble}
+\begin{titlepage}
+	\centering
+	\vspace*{\fill}
+	\fboxsep=10pt
+	\fboxrule=1.5pt
+	\fcolorbox{black}{white}{
+		\begin{minipage}[c][0.92\textheight][c]{0.92\textwidth}
+			\centering
+			\vspace{0.5cm}
+			\begin{minipage}{0.2\textwidth}
+				\centering
+				\includegraphics[width=\linewidth]{logousthb.PNG}
+			\end{minipage}%
+			\hfill
+			\begin{minipage}{0.2\textwidth}
+				\centering
+				\includegraphics[width=\linewidth]{logo_fac_info.png}
+			\end{minipage}
+			\vspace{0.8cm}
+
+			{\large\bfseries Université des Sciences et de la Technologie}\\
+			{\large\bfseries Houari Boumediene (USTHB)}
+			\vspace{0.4cm}
+
+			{\scshape Faculté d'Informatique}
+			\vspace{0.8cm}
+
+			{\large\bfseries Rapport de Projet}\\[0.2cm]
+			{\scshape Master 1 IV}\\
+			{\scshape Module : Algorithmique et Complexité}
+			\vspace{1cm}
+
+			\noindent\rule{11cm}{0.4pt}
+			\vspace{0.5cm}
+
+			{\normalsize\bfseries
+				Étiquetage en composantes connexes d'images binaires\\[0.2cm]
+				(\textit{Connected Component Labeling})
+			}
+			\vspace{0.5cm}
+
+			\noindent\rule{11cm}{0.4pt}
+			\vspace{1.2cm}
+
+			{\large\bfseries Réalisé par :}
+			\vspace{0.4cm}
+
+			\begin{minipage}[t]{0.45\textwidth}
+				\centering
+				HAMZAOUI Serine\\[0.15cm]
+				MOHAMMEDI Ihssene\\[0.15cm]
+				BOUHENNACHE Bouchra Aya
+			\end{minipage}
+			\hfill
+			\begin{minipage}[t]{0.45\textwidth}
+				\centering
+				LEKHEL Safa\\[0.15cm]
+				MERABET Kenza\\[0.15cm]
+				DEBOUB Oussama
+			\end{minipage}
+			\vspace{1.2cm}
+
+			{\large Année universitaire : 2026/2027}
+		\end{minipage}
+	}
+	\vspace*{\fill}
+\end{titlepage}
+
+\pagestyle{plain}
+\pagenumbering{arabic}
+
+% ==========================================
+\section*{Introduction}
+% ==========================================
+Le CCL (\textit{Connected Component Labeling}) étiquette les groupes de pixels connectés d'une image binaire $I$ de taille $H \times W$ : chaque composante reçoit un entier positif distinct, le fond reste à 0. Le voisinage définit la connexité (4 ou 8). Nous comparons trois algorithmes (DFS itératif, DFS récursif, Union-Find) ; $N = H \times W$ désigne le nombre de pixels. L'étiquetage en deux passes avec table d'équivalences remonte à Rosenfeld et Pfaltz~\cite{rosenfeld1966}.
+
+La figure~\ref{fig:principe} l'illustre sur l'exemple du sujet (4 composantes).
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[schema]
+\node[titre] at (1.25,0.7) {Image $I$};
+\foreach \row [count=\i from 0] in {{1,1,0,0,1,0},{1,0,0,1,1,0},{0,0,0,0,0,0},{1,1,0,1,0,0},{0,1,0,1,1,0}}{
+  \foreach \v [count=\j from 0] in \row {
+    \node[pix,fill=cl\v] at (\j*0.5,-\i*0.5) {\v};
+  }
+}
+\begin{scope}[shift={(7,0)}]
+\node[titre] at (1.25,0.7) {Image étiquetée $L$};
+\foreach \row [count=\i from 0] in {{1,1,0,0,2,0},{1,0,0,2,2,0},{0,0,0,0,0,0},{3,3,0,4,0,0},{0,3,0,4,4,0}}{
+  \foreach \v [count=\j from 0] in \row {
+    \node[pix,fill=cl\v] at (\j*0.5,-\i*0.5) {\v};
+  }
+}
+\end{scope}
+\node[bor] (m) at (4.5,-1) {CCL\\4 ou 8-connexité};
+\draw[fleche] (3,-1) -- (m.west);
+\draw[fleche] (m.east) -- (6.5,-1);
+\node[note] at (8.25,-2.5) {$4$ composantes};
+\end{tikzpicture}
+\caption{Principe du CCL sur l'exemple du sujet.}
+\label{fig:principe}
+\end{figure}
+
+% ==========================================
+\section{Algorithmes et complexité théorique}\label{sec:algos}
+% ==========================================
+
+\subsection{Structures de données}
+Le tableau~\ref{tab:structures} résume les structures de données de chaque algorithme.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|>{\raggedright\arraybackslash}p{2.6cm}|>{\raggedright\arraybackslash}p{3.6cm}|>{\raggedright\arraybackslash}p{3.2cm}|>{\raggedright\arraybackslash}p{4.3cm}|}
+\hline
+ & \textbf{DFS itératif} & \textbf{DFS récursif} & \textbf{Union-Find} \\
+\hline
+Image $I$ & \multicolumn{3}{p{11.3cm}|}{liste de listes $H \times W$ d'entiers 0/1, en lecture seule} \\
+\hline
+Pixels visités & \multicolumn{2}{p{7cm}|}{la matrice $L$ ($0$ = non visité)} & $L$ ($>0$ = déjà rencontré) \\
+\hline
+Étiquettes & \multicolumn{2}{p{7cm}|}{$L$ : liste de listes $H \times W$} & $L$ provisoire, réécrite en place \\
+\hline
+Composantes & \multicolumn{2}{p{7cm}|}{compteur \texttt{nb\_composantes}} & forêt d'ensembles disjoints (\texttt{parent}, \texttt{rank}) \\
+\hline
+Parcours & pile explicite de couples $(i,j)$ & pile d'appels Python & deux balayages \\
+\hline
+\end{tabular}
+\caption{Structures de données de chaque algorithme.}\label{tab:structures}
+\end{table}
+
+\subsection{DFS itératif}
+Chaque pixel est étiqueté à l'empilement : il n'entre qu'une fois dans la pile. Temps $\Theta(N)$, espace $\Theta(N)$.
+
+La figure~\ref{fig:dfs_iteratif} détaille le déroulement : chaque pixel est empilé puis dépilé une seule fois, jusqu'à ce que la pile soit vide.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[schema]
+\node[bgris,minimum width=2.6cm] (a) at (0,0) {Balayage\\ligne par ligne};
+\node[bbleu,minimum width=2.6cm] (b) at (3.7,0) {Pixel à 1 non étiqueté\\$\Rightarrow$ nouvelle étiquette};
+\node[bbleu,minimum width=2.6cm] (c) at (7.4,0) {Empiler\\le pixel};
+\node[bor,minimum width=2.6cm] (d) at (11,0) {Dépiler\\un pixel};
+\node[bvert,minimum width=3.6cm] (e) at (8.4,-1.9) {Voisins à 1 non étiquetés :\\étiqueter et empiler};
+\draw[fleche] (a) -- (b);
+\draw[fleche] (b) -- (c);
+\draw[fleche] (c) -- (d);
+\draw[fleche] (d.south) -- (d.south |- e.north);
+\draw[fleche] (e.west) -| (c.south);
+\draw[fleche,dashed] (d.north) -- ++(0,0.7) -| (a.north);
+\node[note] at (5.5,1.1) {pile vide : on reprend le balayage};
+\end{tikzpicture}
+\caption{DFS itératif : une pile explicite remplace la récursion.}
+\label{fig:dfs_iteratif}
+\end{figure}
+
+\subsection{DFS récursif}
+Même logique avec la pile d'appels ; la profondeur atteint la taille de la composante, $O(N)$. Python limite la récursion à 1000 appels : une image pleine de $32 \times 32$ lève déjà une \texttt{RecursionError}. Nous relevons la limite (\texttt{sys.setrecursionlimit}, au moins $N+1000$) et lançons le parcours dans un thread à pile C agrandie ; ce thread est une précaution pour les anciennes versions, car depuis Python 3.11 les appels Python ne consomment plus la pile C.
+
+La figure~\ref{fig:dfs_recursif} montre l'empilement des appels le long d'un chemin : la pile d'appels grandit avec la longueur du chemin.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[schema]
+\node[bor,minimum width=2.1cm] (a) at (0,0) {\texttt{dfs(0,0)}};
+\node[bor,minimum width=2.1cm] (b) at (3.2,0) {\texttt{dfs(0,1)}};
+\node[bor,minimum width=2.1cm] (c) at (6.4,0) {\texttt{dfs(1,1)}};
+\node[bor,minimum width=2.1cm] (d) at (9.6,0) {\texttt{dfs(1,2)}};
+\draw[fleche] (a) -- node[above,note]{appel} (b);
+\draw[fleche] (b) -- node[above,note]{appel} (c);
+\draw[fleche] (c) -- node[above,note]{appel} (d);
+\draw[flecheverte] (d.south) -- ++(0,-0.7) -| node[pos=0.25,below,note]{retour} (c.south);
+\draw[flecheverte] (c.south) -- ++(0,-1.0) -| (b.south);
+\draw[flecheverte] (b.south) -- ++(0,-1.3) -| (a.south);
+\end{tikzpicture}
+\caption{DFS récursif : un appel par pixel, profondeur $=$ longueur du chemin.}
+\label{fig:dfs_recursif}
+\end{figure}
+
+Le tableau~\ref{tab:profondeur} donne la profondeur maximale mesurée selon la forme de l'image.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|l|c|c|}
+\hline
+\textbf{Profondeur max ($101 \times 101$)} & \textbf{4-conn.} & \textbf{8-conn.} \\
+\hline
+Bruit aléatoire (densité 0,5) & 73 & 1\,435 \\
+Image pleine & 10\,201 & 10\,201 \\
+Serpentin & 5\,201 & 5\,201 \\
+Rayures verticales & 101 & 101 \\
+\hline
+\end{tabular}
+\caption{Profondeur maximale de récursion selon la forme de l'image.}\label{tab:profondeur}
+\end{table}
+
+\subsection{Union-Find}
+La passe~1 attribue des étiquettes provisoires et fusionne celles des voisins déjà visités (\texttt{make\_set}, \texttt{union}) ; la passe~2 remplace chaque étiquette par sa racine (\texttt{find}) et les renumérote. Le DSU naïf coûte $O(N)$ par \texttt{find} dans le pire cas ($O(N^2)$ pour le CCL) ; avec compression de chemin et union par rang, le temps est $O(N\,\alpha(N))$ et l'espace $\Theta(N)$. La borne en $O(N\,\alpha(N))$ vient de l'analyse de Tarjan~\cite{tarjan1975}. Une variante linéaire est décrite dans~\cite{suzuki2003}.
+
+La figure~\ref{fig:uf_exemple} illustre les deux passes sur un petit U : deux étiquettes provisoires sont fusionnées puis unifiées.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[schema]
+\node[titre] at (0.55,1.55) {Passe 1};
+\node[titre] at (4.9,1.55) {Fusion};
+\node[titre] at (9.25,1.55) {Passe 2};
+\node[pix,fill=cl1] at (0,0.9) {1}; \node[pix,fill=cl0] at (0.55,0.9) {0}; \node[pix,fill=cl2] at (1.1,0.9) {2};
+\node[pix,fill=cl1] at (0,0.35) {1}; \node[pix,fill=cl1] at (0.55,0.35) {1}; \node[pix,fill=cl1] at (1.1,0.35) {1};
+\node[bor,minimum width=2.6cm] (eq) at (4.9,0.6) {$1 \equiv 2$\\\texttt{union(1,2)}};
+\node[pix,fill=cl1] at (8.7,0.9) {1}; \node[pix,fill=cl0] at (9.25,0.9) {0}; \node[pix,fill=cl1] at (9.8,0.9) {1};
+\node[pix,fill=cl1] at (8.7,0.35) {1}; \node[pix,fill=cl1] at (9.25,0.35) {1}; \node[pix,fill=cl1] at (9.8,0.35) {1};
+\draw[fleche] (1.7,0.6) -- (eq.west);
+\draw[fleche] (eq.east) -- (8.0,0.6);
+\node[note] at (0.55,-0.45) {étiquettes\\provisoires};
+\node[note] at (9.25,-0.45) {étiquettes\\finales};
+\node[note] at (4.9,-0.45) {le pixel en bas à droite\\voit 2 (haut) et 1 (gauche)};
+\end{tikzpicture}
+\caption{Les deux passes sur un petit U.}
+\label{fig:uf_exemple}
+\end{figure}
+
+\subsection{Voisinage et synthèse}
+La figure~\ref{fig:voisinages} compare les voisins examinés : tous pour le DFS, seulement ceux déjà visités pour Union-Find.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[x=0.62cm,y=0.62cm,
+  c/.style={draw=cEncre!45,minimum size=0.62cm,inner sep=0pt},
+  vois/.style={c,fill=cBleu!35},
+  centre/.style={c,fill=cEncre!75},
+  lab/.style={align=center,font=\footnotesize,text=cEncre}]
+  \foreach \sx/\mode in {0/1,5/2,10/3,15/4}{
+    \begin{scope}[shift={(\sx,0)}]
+      \foreach \a/\b in {-1/-1,0/-1,1/-1,-1/0,1/0,-1/1,0/1,1/1}{\node[c] at (\a,\b) {};}
+      \node[centre] at (0,0) {};
+      \node[vois] at (0,1) {}; \node[vois] at (-1,0) {};
+      \ifnum\mode<3 \node[vois] at (0,-1) {}; \node[vois] at (1,0) {}; \fi
+      \ifnum\mode=2 \node[vois] at (-1,1) {}; \node[vois] at (1,1) {}; \node[vois] at (-1,-1) {}; \node[vois] at (1,-1) {}; \fi
+      \ifnum\mode=4 \node[vois] at (-1,1) {}; \node[vois] at (1,1) {}; \fi
+    \end{scope}
+  }
+  \node[lab] at (0,-2.3) {4-connexité\\(DFS)};
+  \node[lab] at (5,-2.3) {8-connexité\\(DFS)};
+  \node[lab] at (10,-2.3) {4-connexité\\(Union-Find)};
+  \node[lab] at (15,-2.3) {8-connexité\\(Union-Find)};
+\end{tikzpicture}
+\caption{Voisins examinés pour le pixel courant (foncé).}\label{fig:voisinages}
+\end{figure}
+
+Le tableau~\ref{tab:complexites} récapitule les complexités théoriques.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|l|c|c|}
+\hline
+\textbf{Algorithme} & \textbf{Temps} & \textbf{Espace supplémentaire} \\
+\hline
+DFS itératif & $\Theta(N)$ & $\Theta(N)$ ($L$) + pile $O(N)$ \\
+DFS récursif & $\Theta(N)$ & $\Theta(N)$ ($L$) + pile d'appels $O(N)$ \\
+Union-Find optimisé & $O(N\,\alpha(N))$ & $\Theta(N)$ ($L$, \texttt{parent}, \texttt{rank}) \\
+Union-Find naïf & $O(N^2)$ pire cas & $\Theta(N)$ \\
+Vérificateur & $\Theta(N)$ & $\Theta(N)$ \\
+\hline
+\end{tabular}
+\caption{Complexités théoriques (4- et 8-connexité).}\label{tab:complexites}
+\end{table}
+
+La connexité ne change que les constantes : 8 voisins testés au lieu de 4 pour le DFS, 4 au lieu de 2 pour Union-Find.
+
+% ==========================================
+\section{Vérification et tests}\label{sec:verif}
+% ==========================================
+La figure~\ref{fig:criteres_verif} présente les quatre conditions contrôlées par le vérificateur.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[schema]
+\node[bbleu,minimum width=5.6cm] (c1) at (0,1.5) {\textbf{1. Premier plan}\\$I(i,j)=1 \Rightarrow L(i,j)>0$};
+\node[bgris,minimum width=5.6cm] (c2) at (6.4,1.5) {\textbf{2. Fond}\\$I(i,j)=0 \Rightarrow L(i,j)=0$};
+\node[bor,minimum width=5.6cm] (c3) at (0,-0.1) {\textbf{3. Connexion}\\pixels connectés $\Rightarrow$ même label};
+\node[bviolet,minimum width=5.6cm] (c4) at (6.4,-0.1) {\textbf{4. Séparation}\\même label $\Rightarrow$ pixels connectés};
+\node[bvert,minimum width=5cm] (ok) at (3.2,-1.9) {Labellisation valide};
+\draw[flecheverte] (c1.south) -- (ok.north west);
+\draw[flecheverte] (c2.south) -- (ok.north east);
+\draw[flecheverte] (c3.south) -- (ok.north west);
+\draw[flecheverte] (c4.south) -- (ok.north east);
+\end{tikzpicture}
+\caption{Les quatre conditions contrôlées par le vérificateur.}
+\label{fig:criteres_verif}
+\end{figure}
+
+Les critères 3 et 4 s'appuient sur un DFS indépendant qui reconstruit les composantes de référence, avec une bijection référence $\leftrightarrow$ labels ; la numérotation est libre. Une \texttt{ValueError} est levée si la connexité n'est ni 4 ni 8. L'ensemble est couvert par \textbf{69 tests} : exemple du sujet en 4 et 8-connexité, cas limites, damier, formes forçant des fusions (U, peigne, serpentin), erreurs d'entrée, une mutation ciblée par critère et des images aléatoires comparées entre les trois algorithmes.
+
+% ==========================================
+\section{Jeux de données}\label{sec:data}
+% ==========================================
+Le tableau~\ref{tab:jeux} décrit les quatre jeux d'images utilisés.
+
+\begin{table}[H]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{|>{\raggedright\arraybackslash}p{2.4cm}|>{\raggedright\arraybackslash}p{3.3cm}|>{\raggedright\arraybackslash}p{2.6cm}|>{\raggedright\arraybackslash}p{3.7cm}|c|}
+\hline
+\textbf{Jeu} & \textbf{Générateur} & \textbf{Facteur variable} & \textbf{Valeurs} & \textbf{Taille} \\
+\hline
+Résolutions & taches, densité 0,4 & taille & $32, 64, \dots, 2048$ & $N \times N$ \\
+\hline
+Densités & bruit aléatoire & densité & 0,05 à 0,9 & $512^2$ \\
+\hline
+Composantes & disques sur grille & nombre $k$ & $1, 10, 100, 1000, 5000$ & $1024^2$ \\
+\hline
+Cas particuliers & pixels isolés, région pleine, image bruitée & motif & 3 images & $512^2$ \\
+\hline
+\end{tabular}
+\caption{Jeux de test (graine fixe, générateur \texttt{analyse/generation.py}).}\label{tab:jeux}
+\end{table}
+
+% ==========================================
+\section{Protocole expérimental}\label{sec:proto}
+% ==========================================
+La figure~\ref{fig:protocole} résume les étapes du protocole de mesure.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[schema]
+\node[bgris,minimum width=2.9cm] (data) at (0,0) {\textbf{Entrées}\\images binaires};
+\node[bbleu,minimum width=2.9cm] (algo) at (4.1,0) {\textbf{Exécution}\\3 algorithmes, 4 et 8};
+\node[bor,minimum width=2.9cm] (mes) at (8.2,0) {\textbf{Mesures}\\temps médian, pic mémoire};
+\node[bvert,minimum width=2.9cm] (ver) at (12.3,0) {\textbf{Contrôle}\\vérificateur};
+\draw[fleche] (data) -- (algo);
+\draw[fleche] (algo) -- (mes);
+\draw[fleche] (mes) -- (ver);
+\node[note] at (0,-1) {mêmes images\\pour tous};
+\node[note] at (4.1,-1) {exécution à blanc\\puis répétitions};
+\node[note] at (8.2,-1) {mémoire dans un\\processus séparé};
+\node[note] at (12.3,-1) {complet jusqu'à $512^2$,\\comparaison au-delà};
+\end{tikzpicture}
+\caption{Étapes du protocole.}
+\label{fig:protocole}
+\end{figure}
+
+Le tableau~\ref{tab:env} précise l'environnement et la méthode de mesure.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|>{\bfseries}l|p{12.2cm}|}
+\hline
+\textbf{Environnement} & Windows, AMD64 Family 23, 8 c\oe urs logiques, 6,9~Go de RAM \\
+\textbf{Logiciels} & Python 3.12.1, NumPy 2.5.4, Matplotlib 3.11.2 \\
+\textbf{Temps} & \texttt{perf\_counter}, médiane de 5 répétitions (20 jusqu'à $128^2$, 2 au-delà de $1024^2$) \\
+\textbf{Mémoire} & pic de mémoire résidente ajouté (\texttt{GetProcessMemoryInfo}) ; peut sous-estimer les petites valeurs \\
+\hline
+\end{tabular}
+\caption{Environnement et méthode de mesure.}\label{tab:env}
+\end{table}
+
+% ==========================================
+\section{Résultats empiriques}\label{sec:resultats}
+
+\subsection{Taille}
+La figure~\ref{fig:taille} donne le temps et la mémoire en fonction du nombre de pixels. Les courbes temps/taille sont des droites de pente voisine de 1 en échelle log-log : la complexité est linéaire. À $2048^2$ en 4-connexité, le DFS itératif est le plus rapide (environ 4,5~s, contre 5,5~s pour le DFS récursif et 6~s pour Union-Find) ; en 8-connexité, Union-Find est le plus lent (environ 11~s). La mémoire est elle aussi linéaire : environ 52~Mo pour le DFS récursif, 40 à 44~Mo pour le DFS itératif et 34~Mo pour Union-Find.
+
+\begin{figure}[H]
+\centering
+\begin{minipage}{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{temps_vs_taille.png}\\
+    \small (a) Temps vs taille
+\end{minipage}
+\hfill
+\begin{minipage}{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{memoire_vs_taille.png}\\
+    \small (b) Mémoire vs taille
+\end{minipage}
+\caption{Temps et mémoire en fonction du nombre de pixels (log-log).}
+\label{fig:taille}
+\end{figure}
+
+\subsection{Densité}
+La figure~\ref{fig:densite} montre l'effet de la densité de premier plan. Le temps croît presque linéairement avec la densité, car le travail suit le nombre de pixels à 1. La signature du seuil de percolation apparaît dans la \emph{mémoire} du DFS récursif : elle décolle vers $p \approx 0{,}4$--$0{,}5$ en 8-connexité et vers $p \approx 0{,}6$--$0{,}7$ en 4-connexité, ce qui correspond aux seuils théoriques $0{,}407$ et $0{,}593$. Au-delà, une composante géante apparaît et la profondeur de récursion explose. À l'inverse, la mémoire d'Union-Find décroît à forte densité, car il y a moins d'étiquettes provisoires.
+
+\begin{figure}[H]
+\centering
+\begin{minipage}{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{temps_vs_densite.png}\\
+    \small (a) Temps vs densité
+\end{minipage}
+\hfill
+\begin{minipage}{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{memoire_vs_densite.png}\\
+    \small (b) Mémoire vs densité
+\end{minipage}
+\caption{Effet de la densité de premier plan ($512 \times 512$).}
+\label{fig:densite}
+\end{figure}
+
+\subsection{Connexité et nombre de composantes}
+La figure~\ref{fig:comp} montre l'impact de la connexité et du nombre de composantes. Le rapport temps 8-connexité / temps 4-connexité vaut environ 1,6 en moyenne, entre 1,4 et 2,0 (un seul point aberrant à 0,86 pour le DFS itératif en $64 \times 64$, probablement du bruit de mesure). Quand $k$ passe de 1 à 5000, le temps par pixel de premier plan reste entre 2 et 6~\textmu s : le coût dépend du nombre de pixels à 1 et non du nombre de composantes.
+
+\begin{figure}[H]
+\centering
+\begin{minipage}{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{ratio_8_sur_4.png}\\
+    \small (a) Ratio 8-conn / 4-conn
+\end{minipage}
+\hfill
+\begin{minipage}{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{temps_vs_composantes.png}\\
+        \small (b) Temps par pixel vs $k$
+\end{minipage}
+\caption{Impact de la connexité (a) et du nombre de composantes $k$ (b, images $1024 \times 1024$).}
+\label{fig:comp}
+\end{figure}
+
+\subsection{Cas particuliers}
+La figure~\ref{fig:cas} compare les trois cas particuliers. La région pleine est le cas le plus coûteux en temps (0,6 à 1,3~s), les pixels isolés le plus rapide. En mémoire, le résultat s'inverse selon l'image : sur la région pleine, le DFS récursif consomme environ 95~Mo, le DFS itératif environ 17~Mo et Union-Find environ 2~Mo (un seul ensemble) ; sur les pixels isolés, Union-Find est le plus gourmand (environ 11~Mo contre 4~Mo), car il crée un ensemble par pixel.
+
+\begin{figure}[H]
+\centering
+\begin{minipage}{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{cas_temps.png}\\
+    \small (a) Temps
+\end{minipage}
+\hfill
+\begin{minipage}{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{cas_memoire.png}\\
+    \small (b) Mémoire
+\end{minipage}
+\caption{Cas particuliers : temps et mémoire.}
+\label{fig:cas}
+\end{figure}
+
+% ==========================================
+\section{Optimisations}\label{sec:optim}
+% ==========================================
+
+\subsection{Union-Find : compression de chemin et union par rang}
+La figure~\ref{fig:compression} illustre la compression de chemin et l'union par rang.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[schema,
+    n/.style={circle,draw=cEncre!55,minimum size=6mm,inner sep=0pt,font=\footnotesize,fill=white},
+    lien/.style={-{Stealth[length=2mm]},thick,draw=cEncre!60}]
+\node[titre] at (0,2.3) {Avant};
+\node[n,fill=cOr!25] (a) at (0,1.5) {1};
+\node[n] (b) at (0,0.7) {2};
+\node[n] (c) at (0,-0.1) {3};
+\node[n] (d) at (0,-0.9) {4};
+\draw[lien] (d) -- (c); \draw[lien] (c) -- (b); \draw[lien] (b) -- (a);
+\node[note] at (0,-1.6) {chaîne de profondeur 3};
+\node[titre] at (5.5,2.3) {Après \texttt{find(4)}};
+\node[n,fill=cVert!30] (r) at (5.5,1.5) {1};
+\node[n] (e) at (4.2,0) {2};
+\node[n] (f) at (5.5,0) {3};
+\node[n] (g) at (6.8,0) {4};
+\draw[lien,draw=cVert!80] (e) -- (r);
+\draw[lien,draw=cVert!80] (f) -- (r);
+\draw[lien,draw=cVert!80] (g) -- (r);
+\node[note] at (5.5,-0.8) {tous les nœuds pointent sur la racine};
+\draw[fleche] (1.5,0.5) -- (3.6,0.5);
+\node[bviolet,minimum width=3.3cm] at (11,1.0) {\textbf{Union par rang}\\le petit arbre passe sous\\le grand : hauteur $\le \log_2 n$};
+\end{tikzpicture}
+\caption{Compression de chemin et union par rang.}
+\label{fig:compression}
+\end{figure}
+
+Le tableau~\ref{tab:dsu} compare le DSU naïf et le DSU optimisé sur un scénario synthétique.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|l|l|c|c|}
+\hline
+\textbf{Ordre des unions} & \textbf{Opération} & \textbf{DSU naïf} & \textbf{DSU optimisé} \\
+\hline
+pire cas & 1000 \texttt{find} & $6{,}34 \cdot 10^{-1}$ s & $2{,}38 \cdot 10^{-4}$ s \\
+pire cas & 9999 \texttt{union} & $3{,}00 \cdot 10^{-3}$ s & $6{,}69 \cdot 10^{-3}$ s \\
+bénin & 1000 \texttt{find} & $1{,}54 \cdot 10^{-4}$ s & $2{,}39 \cdot 10^{-4}$ s \\
+bénin & 9999 \texttt{union} & $4{,}37 \cdot 10^{-3}$ s & $6{,}72 \cdot 10^{-3}$ s \\
+\hline
+\end{tabular}
+\caption{Scénario synthétique ($N = 10\,000$) : \texttt{find} divisé par $\approx 2\,700$ dans le pire cas, \texttt{union} 1,5 à 2,2 fois plus lente.}\label{tab:dsu}
+\end{table}
+
+\subsection{Sur de vraies images}
+Le même DSU, utilisé dans le CCL (4-connexité, $512 \times 512$), donne un gain bien plus faible que dans le scénario synthétique.
+
+Le tableau~\ref{tab:dsu_ccl} donne les mesures sur de vraies images, et la figure~\ref{fig:ratio_dsu} visualise les rapports.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|l|c|c|c|c|}
+\hline
+\textbf{Image} & \textbf{Naïf (ms)} & \textbf{Optimisé (ms)} & \textbf{Rapport} & \textbf{Surcoût \texttt{validate}} \\
+\hline
+Taches & 442,3 & 288,5 & 1,53 & 6 \% \\
+Bruit (densité 0,5) & 245,1 & 275,7 & 0,89 & 10 \% \\
+Image complexe & 352,2 & 254,8 & 1,38 & 13 \% \\
+Région pleine & 540,0 & 585,8 & 0,92 & 2 \% \\
+Peigne & 1\,448,8 & 235,2 & 6,16 & 17 \% \\
+\hline
+\end{tabular}
+\caption{DSU naïf contre optimisé dans le CCL (rapport $>1$ : l'optimisé est plus rapide) et surcoût de \texttt{validate=True}.}\label{tab:dsu_ccl}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[schema]
+\node[titre,anchor=west] at (-0.2,4.1) {Rapport de temps naïf / optimisé};
+\fill[cVert!55] (0,3.2) rectangle (1.53,3.6);
+\fill[cOr!60] (0,2.55) rectangle (0.89,2.95);
+\fill[cVert!55] (0,1.9) rectangle (1.38,2.3);
+\fill[cOr!60] (0,1.25) rectangle (0.92,1.65);
+\fill[cBleu!65] (0,0.6) rectangle (6.16,1.0);
+\node[note,anchor=east] at (-0.1,3.4) {taches};
+\node[note,anchor=east] at (-0.1,2.75) {bruit};
+\node[note,anchor=east] at (-0.1,2.1) {complexe};
+\node[note,anchor=east] at (-0.1,1.45) {région pleine};
+\node[note,anchor=east] at (-0.1,0.8) {peigne};
+\node[note,anchor=west] at (1.63,3.4) {1,53};
+\node[note,anchor=west] at (0.99,2.75) {0,89};
+\node[note,anchor=west] at (1.48,2.1) {1,38};
+\node[note,anchor=west] at (1.02,1.45) {0,92};
+\node[note,anchor=west] at (6.26,0.8) {6,16};
+\draw[dashed,draw=cEncre!60] (1,0.4) -- (1,3.85);
+\node[note] at (1,0.15) {1 : égalité};
+\end{tikzpicture}
+\caption{Gain du DSU optimisé selon l'image.}
+\label{fig:ratio_dsu}
+\end{figure}
+
+Sur les images courantes, le rapport reste entre 0,9 et 1,5 ; sur la région pleine, il n'y a qu'un seul ensemble, donc aucune chaîne de fusions à raccourcir. Le DSU optimisé n'est nettement meilleur que sur le peigne (rapport 6,2), où les fusions successives forment de longues chaînes : la compression et l'union par rang ne paient que dans ce cas.
+
+\subsection{Autres optimisations}
+La figure~\ref{fig:optimisations} résume les autres optimisations retenues.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[schema]
+\node[bbleu,text width=6.2cm] (a) at (0,0.9) {\textbf{Une seule matrice} : visites et étiquettes};
+\node[bvert,text width=6.2cm] (b) at (7.2,0.9) {\textbf{Marquage à l'empilement} : pas de doublons dans la pile};
+\node[bor,text width=6.2cm] (c) at (0,-0.4) {\textbf{Voisinage causal} : 2 ou 4 voisins au lieu de 4 ou 8};
+\node[bviolet,text width=6.2cm] (d) at (7.2,-0.4) {\textbf{\texttt{validate=False}} : 2 à 17 \% de temps};
+\end{tikzpicture}
+\caption{Optimisations retenues ; le gain de \texttt{validate=False} est mesuré dans le tableau~\ref{tab:dsu_ccl}.}
+\label{fig:optimisations}
+\end{figure}
+\newpage
+% ==========================================
+\Needspace{14\baselineskip}
+\section*{Conclusion}
+% ==========================================
+La figure~\ref{fig:bilan} résume le comparatif des trois algorithmes.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[schema]
+\node[titre] at (0,2) {DFS itératif};
+\node[titre] at (4.9,2) {DFS récursif};
+\node[titre] at (9.8,2) {Union-Find};
+\node[bvert,text width=4.1cm,minimum height=1.3cm] at (0,0.8) {Le plus rapide, sans limite de récursion};
+\node[bor,text width=4.1cm,minimum height=1.3cm] at (4.9,0.8) {Le plus gourmand en mémoire, profondeur $O(N)$};
+\node[bbleu,text width=4.1cm,minimum height=1.3cm] at (9.8,0.8) {Mémoire liée au nombre d'étiquettes ; DSU optimisé utile sur les chaînes};
+\node[note] at (0,-0.2) {$\Theta(N)$};
+\node[note] at (4.9,-0.2) {$\Theta(N)$};
+\node[note] at (9.8,-0.2) {$O(N\,\alpha(N))$};
+\end{tikzpicture}
+\caption{Bilan comparatif des trois algorithmes.}
+\label{fig:bilan}
+\end{figure}
+
+Les trois algorithmes sont linéaires en nombre de pixels et produisent les mêmes étiquettes en 4 et 8-connexité. Le DFS itératif est le meilleur compromis ; la 8-connexité coûte environ 1,6 fois plus que la 4-connexité ; le DSU optimisé n'apporte un gain net que si les fusions forment de longues chaînes.
+
+\newpage
+
+\begin{thebibliography}{9}
+\bibitem{rosenfeld1966} A. Rosenfeld, J. L. Pfaltz, \textit{Sequential Operations in Digital Picture Processing}, Journal of the ACM, 1966.
+\bibitem{tarjan1975} R. E. Tarjan, \textit{Efficiency of a Good But Not Linear Set Union Algorithm}, Journal of the ACM, 1975.
+\bibitem{suzuki2003} K. Suzuki, I. Horiba, N. Sugie, \textit{Linear-Time Connected-Component Labeling Based on Sequential Local Operations}, Computer Vision and Image Understanding, 2003.
+\end{thebibliography}
+
+\end{document}
