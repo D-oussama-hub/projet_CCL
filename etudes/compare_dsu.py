@@ -11,12 +11,7 @@ DIAGRAMMES = os.path.join(ROOT, "etudes", "diagrammes")
 N = 10000                # nombre d'elements
 FIND_REPETITIONS = 1000  # nombre de recherches par mesure
 TRIALS = 5               # on garde le MEILLEUR temps de TRIALS mesures (moins de bruit)
-# Deux ordres de fusion :
-#  - "worst"  : union(i+1, i) -> le DSU naif construit une chaine
-#               de longueur N (pire cas), find(1) coute O(N).
-#  - "benign" : union(i, i+1) -> le DSU naif reste plat
-#               (la racine reste 1), find coute O(1).
-# Le comportement du DSU naif depend donc de l'ordre des unions.
+
 ORDERS = {
     "worst": (lambda i: (i + 1, i), 1),
     "benign": (lambda i: (i, i + 1), None),   # None -> element N
@@ -29,7 +24,6 @@ def prepare_dsu(dsu_class, n):
     return dsu
 
 def measure(dsu_class, order, n=N, reps=FIND_REPETITIONS, trials=TRIALS):
-    """Retourne (temps des unions, temps de `reps` recherches), meilleur de `trials`."""
     pair, target = ORDERS[order]
     target = n if target is None else target
 
@@ -65,7 +59,7 @@ def compare_dsu(dsu_class, name, order):
 # GENERATION DES DIAGRAMMES
 def generate_graphs(results):
     import matplotlib
-    matplotlib.use("Agg")            # pas de fenetre bloquante : on enregistre seulement
+    matplotlib.use("Agg")           
     import matplotlib.pyplot as plt
     import numpy as np
 
