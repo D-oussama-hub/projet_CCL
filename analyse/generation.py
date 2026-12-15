@@ -1,15 +1,14 @@
-
 import numpy as np
 
 
-# --- Densité -----------------------------------------------------------------
+# densite
 def image_aleatoire(H, W, densite=0.5, seed=0):
     """Chaque pixel vaut 1 avec la probabilité `densite`."""
     rng = np.random.default_rng(seed)
     return (rng.random((H, W)) < densite).astype(np.uint8)
 
 
-# --- Formes irrégulières ------------------------------------------------------
+# formes irregulieres 
 def _flou_boite(A, r):
     """Moyenne sur une fenêtre (2r+1)x(2r+1) (image intégrale)."""
     H, W = A.shape
@@ -28,7 +27,7 @@ def image_blobs(H, W, taille=8, densite=0.5, seed=0):
     return (lisse >= np.quantile(lisse, 1 - densite)).astype(np.uint8)
 
 
-# --- Nombre de composantes connu ---------------------------------------------
+#Nombre de composantes connu 
 def image_composantes(H, W, k, forme="disque", seed=0):
     """Exactement k composantes (4 et 8-connexité), une forme par cellule
     d'une grille. forme : 'disque', 'rectangle' ou 'mixte'."""
@@ -55,7 +54,7 @@ def image_composantes(H, W, k, forme="disque", seed=0):
     return I
 
 
-# --- Pixels isolés, grande région, motif complexe ------------------------------
+# pixels isoles, grande region, motif complexe
 def image_pixels_isoles(H, W):
     """Pixels isolés en 4 et 8-connexité (positions paires)."""
     I = np.zeros((H, W), dtype=np.uint8)
@@ -78,7 +77,7 @@ def image_complexe(H, W, seed=0):
     return I
 
 
-# --- Jeux de test pour le benchmark -------------------------------------------
+#  Jeux de test pour le benchmark 
 TAILLES = [32, 64, 128, 256, 512, 1024, 2048]      # petite / moyenne / grande
 DENSITES = [0.05, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9]
 NB_COMPOSANTES = [1, 10, 100, 1000, 5000]
@@ -100,3 +99,4 @@ def jeu_cas_particuliers(N=512, seed=0):
     return {"pixels_isoles": image_pixels_isoles(N, N),
             "region_pleine": image_region_pleine(N, N),
             "complexe": image_complexe(N, N, seed)}
+

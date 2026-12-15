@@ -1,17 +1,3 @@
-"""Moteur de benchmark : mesure du temps et de la mémoire des 3 algorithmes
-CCL (DFS itératif, DFS récursif, Union-Find) en 4 et 8-connexité.
-
-Usage (depuis la racine du projet) :
-    python -m analyse.benchmark                 # benchmark complet
-    python -m analyse.benchmark --rapide        # petites tailles (test rapide)
-    python -m analyse.benchmark --reps 5 --max-taille 1024
-    python -m analyse.benchmark --exp resolutions densites
-
-Sorties :
-    resultats/csv/*.csv        une ligne par (image, algo, connexité)
-    resultats/graphes/*.png    courbes temps / mémoire
-    resultats/environnement.txt  matériel + logiciel (pour le rapport)
-"""
 import argparse
 import csv
 import gc
@@ -29,7 +15,7 @@ if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 
 import matplotlib
-matplotlib.use("Agg")                       # pas de fenêtre : on sauvegarde en PNG
+matplotlib.use("Agg")                       
 import matplotlib.pyplot as plt
 import numpy as np
 
@@ -42,7 +28,6 @@ from ccl.verification import verifier
 DOSSIER_CSV = os.path.join(ROOT, "resultats", "csv")
 DOSSIER_GRAPHES = os.path.join(ROOT, "resultats", "graphes")
 
-# --- Les 3 algorithmes, avec la même signature f(image, connexite) ------------
 ALGOS = {
     "DFS itératif": ccl_dfs_iteratif,
     "DFS récursif": ccl_dfs_recursif,
@@ -50,14 +35,12 @@ ALGOS = {
 }
 CONNEXITES = (4, 8)
 
-# Palette lisible (daltonisme) : une couleur par algo, trait plein = 4, pointillé = 8
 COULEURS = {"DFS itératif": "#0072B2", "DFS récursif": "#D55E00", "Union-Find": "#009E73"}
 STYLES = {4: "-", 8: "--"}
 MARQUEURS = {4: "o", 8: "s"}
 
-# Paramètres de mesure
-SEUIL_LONG_S = 8.0          # si une exécution dépasse ce temps, on ne la répète pas
-TAILLE_MAX_VERIF = 512      # le vérificateur est lent : on l'applique jusqu'à 512x512
+SEUIL_LONG_S = 8.0
+TAILLE_MAX_VERIF = 512
 
 CHAMPS = ["experience", "parametre", "valeur", "H", "W", "n_pixels", "n_premier_plan",
           "algo", "connexite", "temps_median_s", "temps_min_s", "temps_moyen_s",
@@ -65,18 +48,9 @@ CHAMPS = ["experience", "parametre", "valeur", "H", "W", "n_pixels", "n_premier_
           "repetitions", "statut"]
 
 
-# =============================================================================
-# 1) Mesures
-# =============================================================================
+# 1 mesures
 def mesurer_temps(fonction, image, connexite, repetitions):
-    """Temps d'exécution (s) : 1 exécution à blanc, puis `repetitions` mesures.
-
-    - time.perf_counter() : horloge monotone à haute résolution ;
-    - le ramasse-miettes est désactivé pendant la mesure (moins de bruit) ;
-    - si une exécution dure plus de SEUIL_LONG_S, on arrête de répéter.
-    Renvoie (liste_des_temps, (labels, nb_composantes)).
-    """
-    resultat = fonction(image, connexite)                  # warm-up (+ résultat)
+    resultat = fonction(image, connexite)                  # warm-up
     temps = []
     gc.collect()
     gc.disable()
@@ -93,7 +67,6 @@ def mesurer_temps(fonction, image, connexite, repetitions):
 
 
 def _lire_kb(champ):
-    """Lit un champ de /proc/self/status (en ko), ex. 'VmRSS' ou 'VmHWM'."""
     with open("/proc/self/status") as f:
         for l in f:
             if l.startswith(champ + ":"):
@@ -102,8 +75,6 @@ def _lire_kb(champ):
 
 
 def _windows_memoire():
-    """Windows : (mémoire résidente actuelle, pic de mémoire résidente) en octets,
-    via l'API psapi.GetProcessMemoryInfo (aucun module à installer)."""
     import ctypes
     from ctypes import wintypes
 
@@ -130,12 +101,6 @@ def _windows_memoire():
 
 
 def _memoire_enfant(nom_algo, connexite, fichier_npy):
-    """Exécuté DANS le processus enfant : renvoie le pic de mémoire (Mo) ajouté par
-    l'algorithme.
-
-    Linux   : VmHWM (pic de mémoire résidente) - VmRSS avant l'appel.
-    Windows : PeakWorkingSetSize - WorkingSetSize avant l'appel (même principe).
-    Autre   : repli sur tracemalloc (pic des allocations Python)."""
     image = np.load(fichier_npy).tolist()
     gc.collect()
     if sys.platform == "win32":
@@ -143,7 +108,7 @@ def _memoire_enfant(nom_algo, connexite, fichier_npy):
         ALGOS[nom_algo](image, connexite)
         return max(0, _windows_memoire()[1] - avant) / (1024 * 1024)
     try:
-        with open("/proc/self/clear_refs", "w") as f:    # remet le pic VmHWM à zéro
+        with open("/proc/self/clear_refs", "w") as f:
             f.write("5")
         avant = _lire_kb("VmRSS")
     except OSError:
@@ -157,14 +122,6 @@ def _memoire_enfant(nom_algo, connexite, fichier_npy):
 
 
 def mesurer_memoire(nom_algo, image_np, connexite):
-    """Pic de mémoire (Mo) ajouté par l'algorithme, hors image d'entrée.
-
-    Chaque mesure tourne dans un NOUVEAU processus : le résultat ne dépend donc
-    ni des mesures précédentes ni de la mémoire déjà réservée par Python.
-    On lit le pic de mémoire résidente du processus (VmHWM, Linux), ce qui inclut
-    la pile de récursion du DFS récursif (tracemalloc, lui, ne la voit pas bien et
-    devient extrêmement lent sur une récursion très profonde).
-    """
     with tempfile.TemporaryDirectory() as tmp:
         fichier = os.path.join(tmp, "image.npy")
         np.save(fichier, image_np)
@@ -177,11 +134,38 @@ def mesurer_memoire(nom_algo, image_np, connexite):
     return float(sortie.stdout.strip().splitlines()[-1])
 
 
+def _partition_canonique(labels):
+  
+    mapping = {}
+    next_label = 1
+    H = len(labels)
+    W = len(labels[0]) if H else 0
+    canon = [[0] * W for _ in range(H)]
+    for i in range(H):
+        for j in range(W):
+            v = labels[i][j]
+            if v == 0:
+                continue
+            if v not in mapping:
+                mapping[v] = next_label
+                next_label += 1
+            canon[i][j] = mapping[v]
+    return canon
+
+
+def _partitions_egales(p_canon_liste):
+    """Vérifie que toutes les partitions canoniques sont identiques."""
+    non_none = [p for p in p_canon_liste if p is not None]
+    if len(non_none) < 2:
+        return True
+    ref = non_none[0]
+    return all(p == ref for p in non_none[1:])
+
+
 def mesurer(nom_algo, image_np, connexite, repetitions, avec_memoire=True,
             avec_verif=True):
-    """Mesure complète d'un algo sur une image. Renvoie un dict (ligne CSV partielle)."""
     fonction = ALGOS[nom_algo]
-    image = image_np.tolist()          # listes Python : c'est ce qu'attendent les algos
+    image = image_np.tolist()
     H, W = image_np.shape
     ligne = {"H": H, "W": W, "n_pixels": H * W, "n_premier_plan": int(image_np.sum()),
              "algo": nom_algo, "connexite": connexite, "statut": "ok",
@@ -195,6 +179,8 @@ def mesurer(nom_algo, image_np, connexite, repetitions, avec_memoire=True,
             repetitions=len(temps), nb_composantes=nb)
         if avec_verif and H * W <= TAILLE_MAX_VERIF ** 2:
             ligne["verification"] = "OK" if verifier(image, labels, connexite) else "ERREUR"
+        elif avec_verif:
+            ligne["_partition_canonique"] = _partition_canonique(labels)
         del labels
         ligne["memoire_pic_Mo"] = (mesurer_memoire(nom_algo, image_np, connexite)
                                    if avec_memoire else float("nan"))
@@ -202,12 +188,8 @@ def mesurer(nom_algo, image_np, connexite, repetitions, avec_memoire=True,
         ligne["statut"] = "echec_" + type(e).__name__
     return ligne
 
-
-# =============================================================================
-# 2) Expériences (une par axe d'étude demandé dans le sujet, §3.2)
-# =============================================================================
+# 2 experiences
 def _jeu_composantes(N):
-    """Comme gen.jeu_nb_composantes, mais ignore les k trop grands pour la taille N."""
     jeu = {}
     for k in gen.NB_COMPOSANTES:
         try:
@@ -218,7 +200,6 @@ def _jeu_composantes(N):
 
 
 def experiences(args):
-    """Renvoie {nom_experience: (nom_parametre, {valeur: image_numpy})}."""
     t_max = args.max_taille
     exps = {
         "resolutions": ("taille N (image NxN)",
@@ -243,22 +224,37 @@ def lancer(args):
         lignes = []
         for valeur, image in images.items():
             nb_par_algo = {}
+            partitions_par_algo = {}
             for algo in ALGOS:
                 for c in CONNEXITES:
-                    reps = args.reps if image.size <= 1024 ** 2 else max(2, args.reps // 2)
-                    l = mesurer(algo, image, c, reps, avec_memoire=not args.sans_memoire)
+                
+                    if image.size <= 128 ** 2:
+                        reps = max(20, args.reps * 4)
+                    elif image.size <= 1024 ** 2:
+                        reps = args.reps
+                    else:
+                        reps = max(2, args.reps // 2)   
+                    l = mesurer(algo, image, c, reps,
+                                avec_memoire=not args.sans_memoire)
                     l.update(experience=nom_exp, parametre=nom_param, valeur=valeur)
+                    # On garde la partition canonique à part (pas dans le CSV)
+                    p_canon = l.pop("_partition_canonique", None)
+                    partitions_par_algo.setdefault(c, []).append(p_canon)
                     lignes.append(l)
                     nb_par_algo.setdefault(c, set()).add(l.get("nb_composantes"))
                     print(f"  {valeur!s:>14} | {algo:<13} {c}-conn | "
                           f"{l.get('temps_median_s', float('nan')) * 1000:10.1f} ms | "
                           f"{l.get('memoire_pic_Mo', float('nan')):8.1f} Mo | "
                           f"{l.get('nb_composantes')} comp. | {l['verification']} | {l['statut']}")
-            # Cohérence : les 3 algos doivent trouver le même nombre de composantes
+            # Cohérence : nombre de composantes
             for c, ensemble in nb_par_algo.items():
                 ensemble.discard(None)
                 if len(ensemble) > 1:
                     print(f"  !! DÉSACCORD sur le nb de composantes ({c}-conn) : {ensemble}")
+            # Cohérence : partition canonique (au-delà de 512x512)
+            for c, parts in partitions_par_algo.items():
+                if not _partitions_egales(parts):
+                    print(f"  !! DÉSACCORD de partition canonique ({c}-conn)")
         ecrire_csv(lignes, os.path.join(DOSSIER_CSV, f"{nom_exp}.csv"))
         toutes[nom_exp] = lignes
 
@@ -267,11 +263,8 @@ def lancer(args):
     print(f"\nTerminé. CSV : {DOSSIER_CSV}\n         Graphes : {DOSSIER_GRAPHES}")
 
 
-# =============================================================================
-# 3) Export CSV + environnement
-# =============================================================================
+# 3 Export CSV + environnement
 def ecrire_csv(lignes, chemin):
-    """CSV séparé par ';' et décimales en ',' (s'ouvre directement dans Excel FR)."""
     with open(chemin, "w", newline="", encoding="utf-8-sig") as f:
         w = csv.DictWriter(f, fieldnames=CHAMPS, delimiter=";", extrasaction="ignore")
         w.writeheader()
@@ -298,7 +291,7 @@ def _ram_go():
             return int(f.readline().split()[1]) / 1024 ** 2
     except (OSError, ValueError):
         pass
-    try:                                                  # Windows
+    try:
         import ctypes
 
         class MEM(ctypes.Structure):
@@ -336,10 +329,7 @@ def ecrire_environnement():
         f.write("\n".join(lignes) + "\n")
     print("\n".join(lignes))
 
-
-# =============================================================================
-# 4) Graphes
-# =============================================================================
+# 4 graphes
 def _valides(lignes, algo, c, cle_y):
     return [l for l in lignes if l["algo"] == algo and l["connexite"] == c
             and l["statut"] == "ok" and not math.isnan(l.get(cle_y, float("nan")))]
@@ -356,7 +346,7 @@ def _courbes(lignes, cle_x, cle_y, xlabel, ylabel, titre, fichier, logx=False, l
             ax.plot([p[cle_x] for p in pts], [p[cle_y] for p in pts],
                     color=COULEURS[algo], linestyle=STYLES[c], marker=MARQUEURS[c],
                     markersize=4, label=f"{algo} ({c}-conn)")
-    if reference == "lineaire" and logx and logy:      # droite de pente 1 (O(n))
+    if reference == "lineaire" and logx and logy:
         xs = sorted({l[cle_x] for l in lignes})
         ys = [l[cle_y] for l in lignes if l["statut"] == "ok" and l[cle_x] == xs[-1]]
         if ys:
@@ -403,7 +393,6 @@ def _barres_cas(lignes, cle_y, ylabel, titre, fichier):
 
 
 def _ratio_8_sur_4(lignes, fichier):
-    """Impact de la connexité : temps(8-conn) / temps(4-conn), par algorithme."""
     fig, ax = plt.subplots(figsize=(8, 5))
     for algo in ALGOS:
         p4 = {l["valeur"]: l for l in _valides(lignes, algo, 4, "temps_median_s")}
@@ -442,9 +431,13 @@ def tracer_graphes(toutes):
                  "pic mémoire ajouté (Mo)", "Mémoire ajoutée selon la densité (512×512)",
                  "memoire_vs_densite.png")
     if "nb_composantes" in toutes:
-        _courbes(toutes["nb_composantes"], "valeur", "temps_median_s",
-                 "nombre de composantes k", "temps médian (s)",
-                 "Temps d'exécution selon le nombre de composantes",
+        
+        L = [dict(l, temps_par_pixel_us=l["temps_median_s"] / l["n_premier_plan"] * 1e6)
+             for l in toutes["nb_composantes"]
+             if l["statut"] == "ok" and l["n_premier_plan"] > 0]
+        _courbes(L, "valeur", "temps_par_pixel_us", "nombre de composantes k",
+                 "temps par pixel de premier plan (µs)",
+                 "Temps par pixel de premier plan selon le nombre de composantes",
                  "temps_vs_composantes.png", logx=True)
     if "cas_particuliers" in toutes:
         _barres_cas(toutes["cas_particuliers"], "temps_median_s", "temps médian (s)",
@@ -454,8 +447,6 @@ def tracer_graphes(toutes):
 
 
 def resumer_exposants(toutes):
-    """Exposant empirique k tel que temps ≈ a·n^k (pente en log-log).
-    k ≈ 1 confirme une complexité linéaire en nombre de pixels."""
     if "resolutions" not in toutes:
         return
     chemin = os.path.join(DOSSIER_CSV, "exposants_empiriques.csv")
@@ -478,7 +469,6 @@ def resumer_exposants(toutes):
     print("Fichier écrit :", os.path.relpath(chemin, ROOT))
 
 
-# =============================================================================
 def main():
     p = argparse.ArgumentParser(description="Benchmark CCL (temps + mémoire)")
     p.add_argument("--reps", type=int, default=5, help="répétitions par mesure (défaut 5)")
@@ -490,7 +480,7 @@ def main():
                    "nb_composantes", "cas_particuliers"],
                    choices=["resolutions", "densites", "nb_composantes", "cas_particuliers"])
     p.add_argument("--_memoire", nargs=3, metavar=("ALGO", "CONN", "NPY"),
-                   help=argparse.SUPPRESS)          # usage interne (processus enfant)
+                   help=argparse.SUPPRESS)
     args = p.parse_args()
     if args._memoire:
         algo, conn, npy = args._memoire
