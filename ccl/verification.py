@@ -8,12 +8,7 @@ def _voisins(connexite):
 
 
 def _composantes_reference(image, connexite):
-    """Reconstruit les composantes réelles par DFS itératif interne.
 
-    Renvoie une matrice de labels « de référence » (numérotation par
-    ordre de première apparition en balayage ligne par ligne). Sert de
-    vérité terrain pour les critères 3 et 4.
-    """
     H = len(image)
     W = len(image[0]) if H > 0 else 0
     ref = [[0] * W for _ in range(H)]
@@ -38,14 +33,6 @@ def _composantes_reference(image, connexite):
 
 
 def verifier(image, labels, connexite=4):
-    """Vérifie une labellisation CCL. Renvoie True si valide, False sinon.
-
-    Critères contrôlés :
-      (1) I[i][j] == 1  =>  labels[i][j] > 0
-      (2) I[i][j] == 0  =>  labels[i][j] == 0
-      (3) pixels connectés  => même label
-      (4) même label         => pixels connectés (via la réf.)
-    """
     if connexite not in (4, 8):
         raise ValueError("La connectivité doit être 4 ou 8.")
 
@@ -59,7 +46,7 @@ def verifier(image, labels, connexite=4):
         if len(row) != W:
             return False
 
-    # --- critères 1 et 2 : cohérence fond / premier plan ---
+    #criteres 1 et 2 : coherence fond / premier plan -
     for i in range(H):
         for j in range(W):
             if image[i][j] == 1:
@@ -69,11 +56,11 @@ def verifier(image, labels, connexite=4):
                 if labels[i][j] != 0:
                     return False
 
-    # --- composantes de référence (vérité terrain) ---
+    # composantes de reference (verite terrain) 
     ref = _composantes_reference(image, connexite)
     voisins = _voisins(connexite)
 
-    # --- critère 3 : pixels connectés => même label ---
+    #  ritere 3 : pixels connectes => meme label 
     for i in range(H):
         for j in range(W):
             if image[i][j] == 0:
@@ -84,12 +71,9 @@ def verifier(image, labels, connexite=4):
                     if labels[i][j] != labels[ni][nj]:
                         return False
 
-    # --- critère 4 : même label => connectés ---
-    # On vérifie que la partition induite par `labels` est exactement
-    # celle de `ref` : deux pixels ont le même label ssi ils ont la
-    # même composante de référence.
-    ref_vers_label = {}   # composante réf -> label observé
-    label_vers_ref = {}   # label observé -> composante réf
+    #critere 4 : meme label => connectes
+    ref_vers_label = {}   
+    label_vers_ref = {}   
     for i in range(H):
         for j in range(W):
             if image[i][j] == 0:

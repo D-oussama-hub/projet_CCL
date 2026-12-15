@@ -6,17 +6,16 @@ DIRS_8 = DIRS_4 + [(-1, -1), (-1, 1), (1, -1), (1, 1)]
 
 
 def _ccl(image, connectivity):
-    """Core algorithm. Returns (labels, count, max_depth)."""
+   
     height = len(image)
     width = len(image[0]) if height > 0 else 0
     directions = DIRS_4 if connectivity == 4 else DIRS_8
 
-    # The label matrix also serves as the "visited" marker (0 = not visited)
     labels = [[0] * width for _ in range(height)]
     max_depth = [0]
 
     def dfs(i, j, label, depth):
-        labels[i][j] = label                 # mark BEFORE recursing
+        labels[i][j] = label                 
         if depth > max_depth[0]:
             max_depth[0] = depth
         for di, dj in directions:
@@ -35,13 +34,12 @@ def _ccl(image, connectivity):
 
 
 def _run_with_big_stack(image, connectivity, use_thread=True):
-    """Run _ccl with a raised recursion limit and an enlarged C stack."""
+  
     if connectivity not in (4, 8):
         raise ValueError("Connectivity must be 4 or 8.")
     height = len(image)
     width = len(image[0]) if height > 0 else 0
 
-    # Worst case: a single path through all H*W pixels
     old_limit = sys.getrecursionlimit()
     sys.setrecursionlimit(max(old_limit, height * width + 1000))
 
@@ -51,7 +49,6 @@ def _run_with_big_stack(image, connectivity, use_thread=True):
         finally:
             sys.setrecursionlimit(old_limit)
 
-    # Bigger C stack through a thread (try several sizes until one is accepted)
     old_stack = threading.stack_size()
     for size_mb in (512, 256, 64, 16):
         try:
@@ -82,20 +79,15 @@ def _run_with_big_stack(image, connectivity, use_thread=True):
 
 
 def ccl_dfs_recursif(image, connectivity=4):
-    """Recursive DFS labeling. Returns (labels, count)."""
     labels, count, _ = _run_with_big_stack(image, connectivity)
     return labels, count
 
 
 def ccl_dfs_recursif_stats(image, connectivity=4):
-    """Same as ccl_dfs_recursif, plus the max recursion depth reached.
-    Returns (labels, count, max_depth)."""
-    return _run_with_big_stack(image, connectivity)
+       return _run_with_big_stack(image, connectivity)
 
 
 def ccl_dfs_recursif_naive(image, connectivity=4):
-    """Version WITHOUT the stack workaround (default Python limit, ~1000).
-    Used to demonstrate RecursionError in the report."""
     if connectivity not in (4, 8):
         raise ValueError("Connectivity must be 4 or 8.")
     labels, count, _ = _ccl(image, connectivity)

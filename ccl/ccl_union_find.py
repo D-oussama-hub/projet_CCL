@@ -1,8 +1,6 @@
 from .union_find import UnionFind
 
 def validate_image(image):
-    """Verifie que l'image est une matrice rectangulaire de 0 et 1.
-    Retourne (height, width). Cout : un parcours complet, Theta(H*W)."""
     height = len(image)
     if height == 0:
         return 0, 0
@@ -21,18 +19,7 @@ def validate_image(image):
 
 
 def ccl_union_find(image, connectivity=4, uf_class=UnionFind, validate=True):
-    """Etiquetage en composantes connexes par Union-Find (deux passes).
 
-    image        : matrice H x W de 0 et 1
-    connectivity : 4 ou 8
-    uf_class     : classe DSU a utiliser (UnionFind ou NaiveUnionFind)
-    validate     : si False, saute la verification de l'image
-                   (a utiliser dans les benchmarks)
-
-    Retourne (labels, nombre_de_composantes).
-    """
-
-    # La connectivite est toujours verifiee, meme pour une image vide.
     if connectivity not in (4, 8):
         raise ValueError("La connectivite doit etre 4 ou 8.")
 
@@ -44,19 +31,16 @@ def ccl_union_find(image, connectivity=4, uf_class=UnionFind, validate=True):
 
     if height == 0:
         return [], 0
-
-    # Matrice des labels provisoires (sert aussi de matrice "visite")
     labels = [[0] * width for _ in range(height)]
 
     uf = uf_class()
 
-    # Voisins deja visites par le parcours ligne par ligne
     if connectivity == 4:
         neighbors = [(-1, 0), (0, -1)]                       # haut, gauche
     else:
         neighbors = [(-1, -1), (-1, 0), (-1, 1), (0, -1)]    # HG, H, HD, G
 
-    # PREMIERE PASSE : labels provisoires + fusions
+    #PREMIERE PASSE : labels provisoires + fusions
     for i in range(height):
         for j in range(width):
 
