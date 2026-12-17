@@ -1,3 +1,4 @@
+
 import ccl
 from ccl.verification import verifier
 
@@ -19,17 +20,17 @@ def afficher(matrice):
         print(" ".join(str(v) for v in ligne))
 
 
-def lancer(nom, fonction, image, connexite):
+def lancer(nom, fonction, image, connectivity):
     print("=" * 40)
-    print(f"{nom} - {connexite}-connexité")
+    print(f"{nom} - {connectivity}-connexité")
     print("=" * 40)
-    labels, nb = fonction(image, connexite)
+    labels, nb = fonction(image, connectivity)
     print("\nImage originale :")
     afficher(image)
     print("\nImage labellisée :")
     afficher(labels)
     print("\nNombre de composantes :", nb)
-    print("Vérification :", "OK" if verifier(image, labels, connexite) else "ERREUR", "\n")
+    print("Vérification :", "OK" if verifier(image, labels, connectivity) else "ERREUR", "\n")
 
 
 if __name__ == "__main__":
