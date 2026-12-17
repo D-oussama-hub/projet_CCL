@@ -94,7 +94,7 @@
 			\vspace{0.8cm}
 
 			{\large\bfseries Rapport de Projet}\\[0.2cm]
-			{\scshape Master 1 IV}\\
+			{\scshape Master 1 MIV}\\
 			{\scshape Module : Algorithmique et Complexité}
 			\vspace{1cm}
 
@@ -265,7 +265,7 @@ Rayures verticales & 101 & 101 \\
 \end{table}
 
 \subsection{Union-Find}
-La passe~1 attribue des étiquettes provisoires et fusionne celles des voisins déjà visités (\texttt{make\_set}, \texttt{union}) ; la passe~2 remplace chaque étiquette par sa racine (\texttt{find}) et les renumérote. Le DSU naïf coûte $O(N)$ par \texttt{find} dans le pire cas ($O(N^2)$ pour le CCL) ; avec compression de chemin et union par rang, le temps est $O(N\,\alpha(N))$ et l'espace $\Theta(N)$. La borne en $O(N\,\alpha(N))$ vient de l'analyse de Tarjan~\cite{tarjan1975}. Une variante linéaire est décrite dans~\cite{suzuki2003}.
+La passe~1 attribue des étiquettes provisoires et fusionne celles des voisins déjà visités (\texttt{make\_set}, \texttt{union}) ; un nouvel ensemble n'est créé que si aucun de ces voisins n'est étiqueté, et non pour chaque pixel à 1. La passe~2 remplace chaque étiquette par sa racine (\texttt{find}) et les renumérote. Le DSU naïf coûte $O(N)$ par \texttt{find} dans le pire cas ($O(N^2)$ pour le CCL) ; avec compression de chemin et union par rang, le temps est $O(N\,\alpha(N))$ et l'espace $\Theta(N)$. La borne en $O(N\,\alpha(N))$ vient de l'analyse de Tarjan~\cite{tarjan1975}. Une variante linéaire est décrite dans~\cite{suzuki2003}.
 
 La figure~\ref{fig:uf_exemple} illustre les deux passes sur un petit U : deux étiquettes provisoires sont fusionnées puis unifiées.
 
@@ -388,10 +388,12 @@ Cas particuliers & pixels isolés, région pleine, image bruitée & motif & 3 im
 \caption{Jeux de test (graine fixe, générateur \texttt{analyse/generation.py}).}\label{tab:jeux}
 \end{table}
 
+Les formes et les tailles des composantes varient : taches irrégulières (bruit lissé puis seuillé), disques de rayon aléatoire, composantes de bruit, région unique et pixels isolés. Le générateur sait aussi produire des rectangles (\texttt{forme="mixte"}), non utilisés dans le benchmark.
+
 % ==========================================
 \section{Protocole expérimental}\label{sec:proto}
 % ==========================================
-La figure~\ref{fig:protocole} résume les étapes du protocole de mesure.
+La figure~\ref{fig:protocole} résume les étapes du protocole de mesure. La version récursive mesurée inclut le suivi de la profondeur et s'exécute dans un thread : ce dernier ajoute un surcoût de l'ordre de 0,1~ms, visible seulement à $32 \times 32$, et probablement une petite mémoire fixe, ce qui explique le plateau d'environ 0,17~Mo de la figure~\ref{fig:taille}(b) aux petites tailles.
 
 \begin{figure}[H]
 \centering
@@ -421,7 +423,9 @@ Le tableau~\ref{tab:env} précise l'environnement et la méthode de mesure.
 \hline
 \textbf{Environnement} & Windows, AMD64 Family 23, 8 c\oe urs logiques, 6,9~Go de RAM \\
 \textbf{Logiciels} & Python 3.12.1, NumPy 2.5.4, Matplotlib 3.11.2 \\
-\textbf{Temps} & \texttt{perf\_counter}, médiane de 5 répétitions (20 jusqu'à $128^2$, 2 au-delà de $1024^2$) \\
+\textbf{Temps} & \texttt{perf\_counter}, ramassage de déchets désactivé pendant les mesures, médiane des répétitions : 5 (20 jusqu'à $128^2$, 2 au-delà de $1024^2$) ; une seule mesure lorsque la première dépasse 8~s (par exemple Union-Find en 8-connexité à $2048^2$) \\
+\textbf{Algorithmes} & Union-Find exécuté avec \texttt{validate=False} ; le surcoût de \texttt{validate=True} est mesuré à part (tableau~\ref{tab:dsu_ccl}) \\
+\textbf{Études DSU} & minimum de 5 répétitions (section~\ref{sec:optim}), et non la médiane \\
 \textbf{Mémoire} & pic de mémoire résidente ajouté (\texttt{GetProcessMemoryInfo}) ; peut sous-estimer les petites valeurs \\
 \hline
 \end{tabular}
@@ -432,7 +436,7 @@ Le tableau~\ref{tab:env} précise l'environnement et la méthode de mesure.
 \section{Résultats empiriques}\label{sec:resultats}
 
 \subsection{Taille}
-La figure~\ref{fig:taille} donne le temps et la mémoire en fonction du nombre de pixels. Les courbes temps/taille sont des droites de pente voisine de 1 en échelle log-log : la complexité est linéaire. À $2048^2$ en 4-connexité, le DFS itératif est le plus rapide (environ 4,5~s, contre 5,5~s pour le DFS récursif et 6~s pour Union-Find) ; en 8-connexité, Union-Find est le plus lent (environ 11~s). La mémoire est elle aussi linéaire : environ 52~Mo pour le DFS récursif, 40 à 44~Mo pour le DFS itératif et 34~Mo pour Union-Find.
+La figure~\ref{fig:taille} donne le temps et la mémoire en fonction du nombre de pixels. Les courbes temps/taille sont des droites de pente voisine de 1 en échelle log-log : la croissance est quasi linéaire, ce qui est compatible avec $\Theta(N)$ et avec $O(N\,\alpha(N))$ ($\alpha(N) \le 4$ en pratique). À $2048^2$ en 4-connexité, le DFS itératif est le plus rapide (environ 4,5~s, contre 5,5~s pour le DFS récursif et 6~s pour Union-Find) ; en 8-connexité, Union-Find est le plus lent (environ 11~s). La mémoire est elle aussi linéaire : environ 52~Mo pour le DFS récursif, 40 à 44~Mo pour le DFS itératif et 34~Mo pour Union-Find.
 
 \begin{figure}[H]
 \centering
@@ -452,7 +456,10 @@ La figure~\ref{fig:taille} donne le temps et la mémoire en fonction du nombre d
 \end{figure}
 
 \subsection{Densité}
-La figure~\ref{fig:densite} montre l'effet de la densité de premier plan. Le temps croît presque linéairement avec la densité, car le travail suit le nombre de pixels à 1. La signature du seuil de percolation apparaît dans la \emph{mémoire} du DFS récursif : elle décolle vers $p \approx 0{,}4$--$0{,}5$ en 8-connexité et vers $p \approx 0{,}6$--$0{,}7$ en 4-connexité, ce qui correspond aux seuils théoriques $0{,}407$ et $0{,}593$. Au-delà, une composante géante apparaît et la profondeur de récursion explose. À l'inverse, la mémoire d'Union-Find décroît à forte densité, car il y a moins d'étiquettes provisoires.
+La figure~\ref{fig:densite} montre l'effet de la densité de premier plan. Le temps croît presque linéairement avec la densité, car le travail suit le nombre de pixels à 1. La signature du seuil de percolation apparaît dans la \emph{mémoire} du DFS récursif : elle décolle vers $p \approx 0{,}4$--$0{,}5$ en 8-connexité et vers $p \approx 0{,}6$--$0{,}7$ en 4-connexité, ce qui est compatible avec les seuils théoriques
+$0{,}407$ et $0{,}593$~\cite{stauffer1994}.
+Ces observations restent expérimentales et dépendent
+des images et de la graine utilisées. Au-delà, une composante géante apparaît et la profondeur de récursion explose. À l'inverse, la mémoire d'Union-Find décroît à forte densité, car il y a moins d'étiquettes provisoires.
 
 \begin{figure}[H]
 \centering
@@ -472,7 +479,7 @@ La figure~\ref{fig:densite} montre l'effet de la densité de premier plan. Le te
 \end{figure}
 
 \subsection{Connexité et nombre de composantes}
-La figure~\ref{fig:comp} montre l'impact de la connexité et du nombre de composantes. Le rapport temps 8-connexité / temps 4-connexité vaut environ 1,6 en moyenne, entre 1,4 et 2,0 (un seul point aberrant à 0,86 pour le DFS itératif en $64 \times 64$, probablement du bruit de mesure). Quand $k$ passe de 1 à 5000, le temps par pixel de premier plan reste entre 2 et 6~\textmu s : le coût dépend du nombre de pixels à 1 et non du nombre de composantes.
+La figure~\ref{fig:comp} montre l'impact de la connexité et du nombre de composantes. Le rapport temps 8-connexité / temps 4-connexité vaut environ 1,6 en moyenne, entre 1,4 et 2,0 (un seul point aberrant à 0,86 pour le DFS itératif en $64 \times 64$, probablement du bruit de mesure). Quand $k$ passe de 1 à 5000, le temps mesuré par pixel de premier plan varie approximativement entre 2,1 et 6,3~\textmu s : le coût dépend du nombre de pixels à 1 et non du nombre de composantes.
 
 \begin{figure}[H]
 \centering
@@ -561,15 +568,13 @@ bénin & 1000 \texttt{find} & $1{,}54 \cdot 10^{-4}$ s & $2{,}39 \cdot 10^{-4}$ 
 bénin & 9999 \texttt{union} & $4{,}37 \cdot 10^{-3}$ s & $6{,}72 \cdot 10^{-3}$ s \\
 \hline
 \end{tabular}
-\caption{Scénario synthétique ($N = 10\,000$) : \texttt{find} divisé par $\approx 2\,700$ dans le pire cas, \texttt{union} 1,5 à 2,2 fois plus lente.}\label{tab:dsu}
+\caption{Scénario synthétique ($N = 10\,000$, minimum de 5 répétitions) : \texttt{find} divisé par $\approx 2\,700$ dans le pire cas, \texttt{union} 1,5 à 2,2 fois plus lente.}\label{tab:dsu}
 \end{table}
 
 \subsection{Sur de vraies images}
-Le même DSU, utilisé dans le CCL (4-connexité, $512 \times 512$), donne un gain bien plus faible que dans le scénario synthétique.
+Le même DSU, utilisé dans le CCL (4-connexité, $512 \times 512$), donne un gain bien plus faible que dans le scénario synthétique. Le tableau~\ref{tab:dsu_ccl} donne les mesures sur de vraies images, et la figure~\ref{fig:ratio_dsu} visualise les rapports.
 
-Le tableau~\ref{tab:dsu_ccl} donne les mesures sur de vraies images, et la figure~\ref{fig:ratio_dsu} visualise les rapports.
-
-\begin{table}[H]
+\begin{table}[htbp]
 \centering
 \small
 \begin{tabular}{|l|c|c|c|c|}
@@ -583,7 +588,7 @@ Région pleine & 540,0 & 585,8 & 0,92 & 2 \% \\
 Peigne & 1\,448,8 & 235,2 & 6,16 & 17 \% \\
 \hline
 \end{tabular}
-\caption{DSU naïf contre optimisé dans le CCL (rapport $>1$ : l'optimisé est plus rapide) et surcoût de \texttt{validate=True}.}\label{tab:dsu_ccl}
+\caption{DSU naïf contre optimisé dans le CCL (minimum de 5 répétitions ; rapport $>1$ : l'optimisé est plus rapide) et surcoût de \texttt{validate=True}.}\label{tab:dsu_ccl}
 \end{table}
 
 \begin{figure}[H]
@@ -612,10 +617,10 @@ Peigne & 1\,448,8 & 235,2 & 6,16 & 17 \% \\
 \label{fig:ratio_dsu}
 \end{figure}
 
-Sur les images courantes, le rapport reste entre 0,9 et 1,5 ; sur la région pleine, il n'y a qu'un seul ensemble, donc aucune chaîne de fusions à raccourcir. Le DSU optimisé n'est nettement meilleur que sur le peigne (rapport 6,2), où les fusions successives forment de longues chaînes : la compression et l'union par rang ne paient que dans ce cas.
+Sur les images courantes, le rapport reste entre 0,9 et 1,5. Le gain est modéré sur les taches (1,5$\times$) et l'image complexe (1,4$\times$). Il est légèrement négatif sur le bruit et la région pleine (rapports 0,89 et 0,92, soit un optimisé 8 à 12~\% plus lent) : sur la région pleine, il n'y a qu'un seul ensemble, donc aucune chaîne de fusions à raccourcir, et le coût du rang et de la compression n'est pas compensé. Le DSU optimisé n'est nettement meilleur que sur le peigne (rapport 6,2), où les fusions successives forment de longues chaînes.
 
 \subsection{Autres optimisations}
-La figure~\ref{fig:optimisations} résume les autres optimisations retenues.
+La figure~\ref{fig:optimisations} résume les autres optimisations retenues ; leurs conditions d'efficacité sont détaillées ensuite.
 
 \begin{figure}[H]
 \centering
@@ -628,7 +633,14 @@ La figure~\ref{fig:optimisations} résume les autres optimisations retenues.
 \caption{Optimisations retenues ; le gain de \texttt{validate=False} est mesuré dans le tableau~\ref{tab:dsu_ccl}.}
 \label{fig:optimisations}
 \end{figure}
-\newpage
+
+\begin{itemize}\setlength{\itemsep}{1pt}\setlength{\topsep}{2pt}
+\item \textbf{Une seule matrice.} $L$ sert de marque de visite et d'étiquette ; une matrice de visites séparée coûterait un second tableau $H \times W$ (de l'ordre de 34~Mo à $2048^2$ pour une liste de listes Python). Le gain croît avec la taille de l'image.
+\item \textbf{Marquage à l'empilement.} Sans lui, un pixel peut être empilé jusqu'à 4 ou 8 fois (une fois par voisin), ce qui multiplie le travail et gonfle la pile au-delà de $N$ ; avec lui, chaque pixel entre une seule fois. Le gain se voit surtout sur les grandes régions denses. Ces deux premiers gains sont analysés, non mesurés isolément.
+\item \textbf{Voisinage causal.} Le balayage d'Union-Find ne regarde que les voisins déjà visités (2 ou 4), soit la moitié des tests du DFS. Cela n'est possible que pour une méthode à deux passes ; le DFS doit tester tous les voisins. Cette réduction contribue au rapport 8/4 d'environ 1,6 mesuré plus haut.
+\item \textbf{\texttt{validate=False}.} Il supprime la vérification (rectangulaire, valeurs 0/1) et fait gagner 2 à 17~\% ; il n'est utile que si l'image est déjà garantie valide, comme les images générées ici.
+\end{itemize}
+
 % ==========================================
 \Needspace{14\baselineskip}
 \section*{Conclusion}
@@ -652,14 +664,14 @@ La figure~\ref{fig:bilan} résume le comparatif des trois algorithmes.
 \label{fig:bilan}
 \end{figure}
 
-Les trois algorithmes sont linéaires en nombre de pixels et produisent les mêmes étiquettes en 4 et 8-connexité. Le DFS itératif est le meilleur compromis ; la 8-connexité coûte environ 1,6 fois plus que la 4-connexité ; le DSU optimisé n'apporte un gain net que si les fusions forment de longues chaînes.
+Les trois algorithmes ont un temps quasi linéaire en le nombre de pixels ($\Theta(N)$ pour les DFS, $O(N\,\alpha(N))$ pour Union-Find, avec $\alpha(N) \le 4$ en pratique) identifient, pour une connexité donnée, les mêmes composantes connexes. La numérotation des étiquettes peut toutefois différer selon l'algorithme. Sur les jeux d'essai étudiés,\textbf{ le DFS itératif} présente le meilleur compromis entre temps d'exécution et consommation mémoire ; la 8-connexité coûte environ 1,6 fois plus que la 4-connexité ; le DSU optimisé n'apporte un gain net que si les fusions forment de longues chaînes.
 
 \newpage
-
 \begin{thebibliography}{9}
 \bibitem{rosenfeld1966} A. Rosenfeld, J. L. Pfaltz, \textit{Sequential Operations in Digital Picture Processing}, Journal of the ACM, 1966.
 \bibitem{tarjan1975} R. E. Tarjan, \textit{Efficiency of a Good But Not Linear Set Union Algorithm}, Journal of the ACM, 1975.
 \bibitem{suzuki2003} K. Suzuki, I. Horiba, N. Sugie, \textit{Linear-Time Connected-Component Labeling Based on Sequential Local Operations}, Computer Vision and Image Understanding, 2003.
+\bibitem{stauffer1994} D. Stauffer, A. Aharony, \textit{Introduction to Percolation Theory}, Taylor \& Francis, 2\textsuperscript{e} éd., 1994.
 \end{thebibliography}
 
 \end{document}
