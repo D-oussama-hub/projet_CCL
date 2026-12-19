@@ -4,7 +4,6 @@
 \usepackage[french]{babel}
 \usepackage{graphicx}
 \usepackage{xcolor}
-\usepackage{booktabs}
 \usepackage{amsmath}
 \usepackage{array}
 \usepackage{float}
@@ -32,7 +31,7 @@
 \colorlet{cl3}{cVert!40}
 \colorlet{cl4}{cViolet!35}
 
-\usepackage[font=small,labelfont=bf,textfont=bf]{caption}
+\usepackage[font=small,labelfont=bf,textfont=normal]{caption}
 
 \titleformat{\section}{\Large\bfseries\color{black}}{\thesection}{0.6em}{}
 \titleformat{\subsection}{\large\bfseries\color{black}}{\thesubsection}{0.5em}{}
@@ -217,14 +216,14 @@ La figure~\ref{fig:dfs_iteratif} détaille le déroulement : chaque pixel est em
 \draw[fleche] (d.south) -- (d.south |- e.north);
 \draw[fleche] (e.west) -| (c.south);
 \draw[fleche,dashed] (d.north) -- ++(0,0.7) -| (a.north);
-\node[note] at (5.5,1.1) {pile vide : on reprend le balayage};
+\node[note,anchor=south] at (5.5,1.3) {pile vide : on reprend le balayage};
 \end{tikzpicture}
 \caption{DFS itératif : une pile explicite remplace la récursion.}
 \label{fig:dfs_iteratif}
 \end{figure}
 
 \subsection{DFS récursif}
-Même logique avec la pile d'appels ; la profondeur atteint la taille de la composante, $O(N)$. Python limite la récursion à 1000 appels : une image pleine de $32 \times 32$ lève déjà une \texttt{RecursionError}. Nous relevons la limite (\texttt{sys.setrecursionlimit}, au moins $N+1000$) et lançons le parcours dans un thread à pile C agrandie ; ce thread est une précaution pour les anciennes versions, car depuis Python 3.11 les appels Python ne consomment plus la pile C.
+Même logique avec la pile d'appels ; la profondeur atteint la taille de la composante, $O(N)$. Python limite la récursion à 1000 appels : une image pleine de $32 \times 32$ lève déjà une \texttt{RecursionError}. Nous relevons la limite (\texttt{sys.setrecursionlimit}, au moins $N+1000$) et lançons le parcours dans un thread à pile C agrandie ; ce thread est une précaution pour les anciennes versions, car depuis Python 3.11 les appels entre fonctions Python ne consomment généralement plus la pile C.
 
 La figure~\ref{fig:dfs_recursif} montre l'empilement des appels le long d'un chemin : la pile d'appels grandit avec la longueur du chemin.
 
@@ -265,7 +264,7 @@ Rayures verticales & 101 & 101 \\
 \end{table}
 
 \subsection{Union-Find}
-La passe~1 attribue des étiquettes provisoires et fusionne celles des voisins déjà visités (\texttt{make\_set}, \texttt{union}) ; un nouvel ensemble n'est créé que si aucun de ces voisins n'est étiqueté, et non pour chaque pixel à 1. La passe~2 remplace chaque étiquette par sa racine (\texttt{find}) et les renumérote. Le DSU naïf coûte $O(N)$ par \texttt{find} dans le pire cas ($O(N^2)$ pour le CCL) ; avec compression de chemin et union par rang, le temps est $O(N\,\alpha(N))$ et l'espace $\Theta(N)$. La borne en $O(N\,\alpha(N))$ vient de l'analyse de Tarjan~\cite{tarjan1975}. Une variante linéaire est décrite dans~\cite{suzuki2003}.
+La passe~1 attribue des étiquettes provisoires et fusionne celles des voisins déjà visités grâce à une structure d'ensembles disjoints (DSU, \emph{Disjoint Set Union} : \texttt{make\_set}, \texttt{union}, \texttt{find}) ; un nouvel ensemble n'est créé que si aucun de ces voisins n'est étiqueté, et non pour chaque pixel à 1. La passe~2 remplace chaque étiquette par sa racine (\texttt{find}) et les renumérote. Le DSU naïf coûte $O(N)$ par \texttt{find} dans le pire cas ($O(N^2)$ pour le CCL) ; avec compression de chemin et union par rang, le temps est $O(N\,\alpha(N))$ et l'espace $\Theta(N)$. La borne en $O(N\,\alpha(N))$ vient de l'analyse de Tarjan~\cite{tarjan1975}. Une variante linéaire est décrite dans~\cite{suzuki2003}.
 
 La figure~\ref{fig:uf_exemple} illustre les deux passes sur un petit U : deux étiquettes provisoires sont fusionnées puis unifiées.
 
@@ -325,7 +324,7 @@ Le tableau~\ref{tab:complexites} récapitule les complexités théoriques.
 \small
 \begin{tabular}{|l|c|c|}
 \hline
-\textbf{Algorithme} & \textbf{Temps} & \textbf{Espace supplémentaire} \\
+\textbf{Algorithme} & Temps & \textbf{Espace supplémentaire} \\
 \hline
 DFS itératif & $\Theta(N)$ & $\Theta(N)$ ($L$) + pile $O(N)$ \\
 DFS récursif & $\Theta(N)$ & $\Theta(N)$ ($L$) + pile d'appels $O(N)$ \\
@@ -349,11 +348,11 @@ La figure~\ref{fig:criteres_verif} présente les quatre conditions contrôlées 
 \begin{tikzpicture}[schema]
 \node[bbleu,minimum width=5.6cm] (c1) at (0,1.5) {\textbf{1. Premier plan}\\$I(i,j)=1 \Rightarrow L(i,j)>0$};
 \node[bgris,minimum width=5.6cm] (c2) at (6.4,1.5) {\textbf{2. Fond}\\$I(i,j)=0 \Rightarrow L(i,j)=0$};
-\node[bor,minimum width=5.6cm] (c3) at (0,-0.1) {\textbf{3. Connexion}\\pixels connectés $\Rightarrow$ même label};
-\node[bviolet,minimum width=5.6cm] (c4) at (6.4,-0.1) {\textbf{4. Séparation}\\même label $\Rightarrow$ pixels connectés};
-\node[bvert,minimum width=5cm] (ok) at (3.2,-1.9) {Labellisation valide};
-\draw[flecheverte] (c1.south) -- (ok.north west);
-\draw[flecheverte] (c2.south) -- (ok.north east);
+\node[bor,minimum width=5.6cm] (c3) at (0,-0.1) {\textbf{3. Connexion}\\pixels connectés $\Rightarrow$ même étiquette};
+\node[bviolet,minimum width=5.6cm] (c4) at (6.4,-0.1) {\textbf{4. Séparation}\\même étiquette $\Rightarrow$ pixels connectés};
+\node[bvert,minimum width=5cm] (ok) at (3.2,-1.9) {Étiquetage valide};
+\draw[flecheverte] (c1.west) -- ++(-0.6,0) |- (ok.west);
+\draw[flecheverte] (c2.east) -- ++(0.6,0) |- (ok.east);
 \draw[flecheverte] (c3.south) -- (ok.north west);
 \draw[flecheverte] (c4.south) -- (ok.north east);
 \end{tikzpicture}
@@ -361,7 +360,7 @@ La figure~\ref{fig:criteres_verif} présente les quatre conditions contrôlées 
 \label{fig:criteres_verif}
 \end{figure}
 
-Les critères 3 et 4 s'appuient sur un DFS indépendant qui reconstruit les composantes de référence, avec une bijection référence $\leftrightarrow$ labels ; la numérotation est libre. Une \texttt{ValueError} est levée si la connexité n'est ni 4 ni 8. L'ensemble est couvert par \textbf{69 tests} : exemple du sujet en 4 et 8-connexité, cas limites, damier, formes forçant des fusions (U, peigne, serpentin), erreurs d'entrée, une mutation ciblée par critère et des images aléatoires comparées entre les trois algorithmes.
+Les critères 3 et 4 s'appuient sur un DFS indépendant qui reconstruit les composantes de référence, avec une bijection référence $\leftrightarrow$ étiquettes ; la numérotation est libre. Une \texttt{ValueError} est levée si la connexité n'est ni 4 ni 8. L'ensemble est couvert par \textbf{69 tests} : exemple du sujet en 4 et 8-connexité, cas limites, damier, formes forçant des fusions (U, peigne, serpentin), erreurs d'entrée, une mutation ciblée par critère et des images aléatoires comparées entre les trois algorithmes.
 
 % ==========================================
 \section{Jeux de données}\label{sec:data}
@@ -376,7 +375,7 @@ Le tableau~\ref{tab:jeux} décrit les quatre jeux d'images utilisés.
 \hline
 \textbf{Jeu} & \textbf{Générateur} & \textbf{Facteur variable} & \textbf{Valeurs} & \textbf{Taille} \\
 \hline
-Résolutions & taches, densité 0,4 & taille & $32, 64, \dots, 2048$ & $N \times N$ \\
+Résolutions & taches, densité 0,4 & taille & $n = 32, 64, \dots, 2048$ & $n \times n$ \\
 \hline
 Densités & bruit aléatoire & densité & 0,05 à 0,9 & $512^2$ \\
 \hline
@@ -393,7 +392,7 @@ Les formes et les tailles des composantes varient : taches irrégulières (bruit
 % ==========================================
 \section{Protocole expérimental}\label{sec:proto}
 % ==========================================
-La figure~\ref{fig:protocole} résume les étapes du protocole de mesure. La version récursive mesurée inclut le suivi de la profondeur et s'exécute dans un thread : ce dernier ajoute un surcoût de l'ordre de 0,1~ms, visible seulement à $32 \times 32$, et probablement une petite mémoire fixe, ce qui explique le plateau d'environ 0,17~Mo de la figure~\ref{fig:taille}(b) aux petites tailles.
+La figure~\ref{fig:protocole} résume les étapes du protocole de mesure. La version récursive mesurée inclut le suivi de la profondeur et s'exécute dans un thread : ce dernier ajoute un surcoût de l'ordre de 0,1~ms, visible seulement à $32 \times 32$, et vraisemblablement une petite mémoire fixe, qui expliquerait le plateau d'environ 0,17~Mo de la figure~\ref{fig:taille}(b) aux petites tailles. Les comparaisons du DFS récursif incluent donc ce surcoût.
 
 \begin{figure}[H]
 \centering
@@ -421,12 +420,12 @@ Le tableau~\ref{tab:env} précise l'environnement et la méthode de mesure.
 \small
 \begin{tabular}{|>{\bfseries}l|p{12.2cm}|}
 \hline
-\textbf{Environnement} & Windows, AMD64 Family 23, 8 c\oe urs logiques, 6,9~Go de RAM \\
-\textbf{Logiciels} & Python 3.12.1, NumPy 2.5.4, Matplotlib 3.11.2 \\
-\textbf{Temps} & \texttt{perf\_counter}, ramassage de déchets désactivé pendant les mesures, médiane des répétitions : 5 (20 jusqu'à $128^2$, 2 au-delà de $1024^2$) ; une seule mesure lorsque la première dépasse 8~s (par exemple Union-Find en 8-connexité à $2048^2$) \\
-\textbf{Algorithmes} & Union-Find exécuté avec \texttt{validate=False} ; le surcoût de \texttt{validate=True} est mesuré à part (tableau~\ref{tab:dsu_ccl}) \\
-\textbf{Études DSU} & minimum de 5 répétitions (section~\ref{sec:optim}), et non la médiane \\
-\textbf{Mémoire} & pic de mémoire résidente ajouté (\texttt{GetProcessMemoryInfo}) ; peut sous-estimer les petites valeurs \\
+Environnement & Windows, AMD64 Family 23, 8 c\oe urs logiques, 6,9~Go de RAM \\
+Logiciels & Python 3.12.1, NumPy 2.5.4, Matplotlib 3.11.2 \\
+\textbf{Temps} & \texttt{perf\_counter}, ramasse-miettes désactivé pendant les mesures, médiane des répétitions : 5 (20 jusqu'à $128^2$, 2 au-delà de $1024^2$) ; une seule mesure lorsque la première dépasse 8~s (par exemple Union-Find en 8-connexité à $2048^2$) \\
+Algorithmes & Union-Find exécuté avec \texttt{validate=False} ; le surcoût de \texttt{validate=True} est mesuré à part (tableau~\ref{tab:dsu_ccl}) \\
+Études DSU & minimum de 5 répétitions (section~\ref{sec:optim}), et non la médiane \\
+Mémoire & pic de mémoire résidente ajouté par rapport à l'état avant l'appel (\texttt{GetProcessMemoryInfo}), mesuré dans un processus séparé ; peut sous-estimer les petites valeurs \\
 \hline
 \end{tabular}
 \caption{Environnement et méthode de mesure.}\label{tab:env}
@@ -456,10 +455,7 @@ La figure~\ref{fig:taille} donne le temps et la mémoire en fonction du nombre d
 \end{figure}
 
 \subsection{Densité}
-La figure~\ref{fig:densite} montre l'effet de la densité de premier plan. Le temps croît presque linéairement avec la densité, car le travail suit le nombre de pixels à 1. La signature du seuil de percolation apparaît dans la \emph{mémoire} du DFS récursif : elle décolle vers $p \approx 0{,}4$--$0{,}5$ en 8-connexité et vers $p \approx 0{,}6$--$0{,}7$ en 4-connexité, ce qui est compatible avec les seuils théoriques
-$0{,}407$ et $0{,}593$~\cite{stauffer1994}.
-Ces observations restent expérimentales et dépendent
-des images et de la graine utilisées. Au-delà, une composante géante apparaît et la profondeur de récursion explose. À l'inverse, la mémoire d'Union-Find décroît à forte densité, car il y a moins d'étiquettes provisoires.
+La figure~\ref{fig:densite} montre l'effet de la densité de premier plan. Le temps croît presque linéairement avec la densité : le coût dépend surtout du nombre de pixels à 1 (empilement, test des voisins), auquel s'ajoute le balayage de toute l'image, de coût fixe. La signature du seuil de percolation apparaît dans la \emph{mémoire} du DFS récursif : elle décolle vers $p \approx 0{,}4$--$0{,}5$ en 8-connexité et vers $p \approx 0{,}6$--$0{,}7$ en 4-connexité, ce qui est compatible avec les seuils théoriques $0{,}407$ et $0{,}593$~\cite{stauffer1994}. Au-delà, une composante géante apparaît et la profondeur de récursion explose. À l'inverse, la mémoire d'Union-Find décroît à forte densité, car il y a moins d'étiquettes provisoires. Ces observations restent expérimentales et dépendent des images et de la graine utilisées.
 
 \begin{figure}[H]
 \centering
@@ -479,7 +475,7 @@ des images et de la graine utilisées. Au-delà, une composante géante apparaî
 \end{figure}
 
 \subsection{Connexité et nombre de composantes}
-La figure~\ref{fig:comp} montre l'impact de la connexité et du nombre de composantes. Le rapport temps 8-connexité / temps 4-connexité vaut environ 1,6 en moyenne, entre 1,4 et 2,0 (un seul point aberrant à 0,86 pour le DFS itératif en $64 \times 64$, probablement du bruit de mesure). Quand $k$ passe de 1 à 5000, le temps mesuré par pixel de premier plan varie approximativement entre 2,1 et 6,3~\textmu s : le coût dépend du nombre de pixels à 1 et non du nombre de composantes.
+La figure~\ref{fig:comp} montre l'impact de la connexité et du nombre de composantes. Le rapport temps 8-connexité / temps 4-connexité vaut environ 1,6 en moyenne, entre 1,4 et 2,0 (un seul point aberrant à 0,86 pour le DFS itératif en $64 \times 64$, probablement du bruit de mesure). Quand $k$ passe de 1 à 5000, le temps par pixel de premier plan de chaque courbe varie de moins d'un facteur 2 (de 2 à 6~\textmu s toutes courbes confondues, l'écart venant surtout de l'algorithme et de la connexité) : le coût est peu sensible à $k$ et suit surtout le nombre de pixels à 1.
 
 \begin{figure}[H]
 \centering
@@ -499,7 +495,7 @@ La figure~\ref{fig:comp} montre l'impact de la connexité et du nombre de compos
 \end{figure}
 
 \subsection{Cas particuliers}
-La figure~\ref{fig:cas} compare les trois cas particuliers. La région pleine est le cas le plus coûteux en temps (0,6 à 1,3~s), les pixels isolés le plus rapide. En mémoire, le résultat s'inverse selon l'image : sur la région pleine, le DFS récursif consomme environ 95~Mo, le DFS itératif environ 17~Mo et Union-Find environ 2~Mo (un seul ensemble) ; sur les pixels isolés, Union-Find est le plus gourmand (environ 11~Mo contre 4~Mo), car il crée un ensemble par pixel.
+La figure~\ref{fig:cas} compare les trois cas particuliers. La région pleine est le cas le plus coûteux en temps (0,6 à 1,3~s), les pixels isolés le plus rapide. En mémoire, le résultat s'inverse selon l'image : sur la région pleine, le DFS récursif consomme environ 95~Mo, le DFS itératif environ 17~Mo et Union-Find environ 2~Mo (un seul ensemble) ; sur les pixels isolés, Union-Find est le plus gourmand (environ 11~Mo contre 4~Mo pour les DFS), car il crée un ensemble par pixel.
 
 \begin{figure}[H]
 \centering
@@ -562,17 +558,19 @@ Le tableau~\ref{tab:dsu} compare le DSU naïf et le DSU optimisé sur un scénar
 \hline
 \textbf{Ordre des unions} & \textbf{Opération} & \textbf{DSU naïf} & \textbf{DSU optimisé} \\
 \hline
-pire cas & 1000 \texttt{find} & $6{,}34 \cdot 10^{-1}$ s & $2{,}38 \cdot 10^{-4}$ s \\
-pire cas & 9999 \texttt{union} & $3{,}00 \cdot 10^{-3}$ s & $6{,}69 \cdot 10^{-3}$ s \\
-bénin & 1000 \texttt{find} & $1{,}54 \cdot 10^{-4}$ s & $2{,}39 \cdot 10^{-4}$ s \\
-bénin & 9999 \texttt{union} & $4{,}37 \cdot 10^{-3}$ s & $6{,}72 \cdot 10^{-3}$ s \\
+pire cas & 1000 \texttt{find} & $6{,}34 \cdot 10^{-1}$~s & $2{,}38 \cdot 10^{-4}$~s \\
+pire cas & 9999 \texttt{union} & $3{,}00 \cdot 10^{-3}$~s & $6{,}69 \cdot 10^{-3}$~s \\
+bénin & 1000 \texttt{find} & $1{,}54 \cdot 10^{-4}$~s & $2{,}39 \cdot 10^{-4}$~s \\
+bénin & 9999 \texttt{union} & $4{,}37 \cdot 10^{-3}$~s & $6{,}72 \cdot 10^{-3}$~s \\
 \hline
 \end{tabular}
-\caption{Scénario synthétique ($N = 10\,000$, minimum de 5 répétitions) : \texttt{find} divisé par $\approx 2\,700$ dans le pire cas, \texttt{union} 1,5 à 2,2 fois plus lente.}\label{tab:dsu}
+\caption{Scénario synthétique ($n = 10\,000$ éléments, minimum de 5 répétitions).}\label{tab:dsu}
 \end{table}
 
-\subsection{Sur de vraies images}
-Le même DSU, utilisé dans le CCL (4-connexité, $512 \times 512$), donne un gain bien plus faible que dans le scénario synthétique. Le tableau~\ref{tab:dsu_ccl} donne les mesures sur de vraies images, et la figure~\ref{fig:ratio_dsu} visualise les rapports.
+Dans ce scénario, le \emph{pire cas} enchaîne \texttt{union(i+1, i)} pour $i = 1, \dots, n-1$ : le DSU naïf construit une chaîne de profondeur $n-1$ que \texttt{find(1)} parcourt entièrement ; le cas \emph{bénin} enchaîne \texttt{union(i, i+1)} et donne un arbre plat. Le \texttt{find} est ainsi divisé par $\approx 2\,700$ dans le pire cas, alors que l'\texttt{union} optimisée est 1,5 à 2,2 fois plus lente (coût du rang et de la compression).
+
+\subsection{Sur des images de test}
+Le même DSU, utilisé dans le CCL (4-connexité, $512 \times 512$), donne un gain bien plus faible que dans le scénario synthétique. Les images « taches », « bruit » (densité 0,5), « image complexe » (taches avec bruit poivre-et-sel) et « région pleine » viennent du générateur de la section~\ref{sec:data} ; le \emph{peigne} a une colonne sur deux à 1 (les dents), reliées par une dernière ligne pleine. Le tableau~\ref{tab:dsu_ccl} donne les mesures, et la figure~\ref{fig:ratio_dsu} visualise les rapports.
 
 \begin{table}[htbp]
 \centering
@@ -617,7 +615,7 @@ Peigne & 1\,448,8 & 235,2 & 6,16 & 17 \% \\
 \label{fig:ratio_dsu}
 \end{figure}
 
-Sur les images courantes, le rapport reste entre 0,9 et 1,5. Le gain est modéré sur les taches (1,5$\times$) et l'image complexe (1,4$\times$). Il est légèrement négatif sur le bruit et la région pleine (rapports 0,89 et 0,92, soit un optimisé 8 à 12~\% plus lent) : sur la région pleine, il n'y a qu'un seul ensemble, donc aucune chaîne de fusions à raccourcir, et le coût du rang et de la compression n'est pas compensé. Le DSU optimisé n'est nettement meilleur que sur le peigne (rapport 6,2), où les fusions successives forment de longues chaînes.
+Sur les images courantes, le rapport reste entre 0,9 et 1,5. Le gain est modéré sur les taches (1,5$\times$) et l'image complexe (1,4$\times$). Il est légèrement négatif sur le bruit et la région pleine (rapports 0,89 et 0,92, soit un optimisé 8 à 12~\% plus lent) : sur la région pleine, il n'y a qu'un seul ensemble, donc aucune chaîne de fusions à raccourcir, et le coût du rang et de la compression n'est pas compensé. Le DSU optimisé ne devient nettement meilleur que sur le peigne (rapport 6,2), où les fusions successives forment de longues chaînes.
 
 \subsection{Autres optimisations}
 La figure~\ref{fig:optimisations} résume les autres optimisations retenues ; leurs conditions d'efficacité sont détaillées ensuite.
@@ -628,17 +626,17 @@ La figure~\ref{fig:optimisations} résume les autres optimisations retenues ; le
 \node[bbleu,text width=6.2cm] (a) at (0,0.9) {\textbf{Une seule matrice} : visites et étiquettes};
 \node[bvert,text width=6.2cm] (b) at (7.2,0.9) {\textbf{Marquage à l'empilement} : pas de doublons dans la pile};
 \node[bor,text width=6.2cm] (c) at (0,-0.4) {\textbf{Voisinage causal} : 2 ou 4 voisins au lieu de 4 ou 8};
-\node[bviolet,text width=6.2cm] (d) at (7.2,-0.4) {\textbf{\texttt{validate=False}} : 2 à 17 \% de temps};
+\node[bviolet,text width=6.2cm] (d) at (7.2,-0.4) {\textbf{\texttt{validate=False}} : évite 2 à 17~\% de surcoût};
 \end{tikzpicture}
-\caption{Optimisations retenues ; le gain de \texttt{validate=False} est mesuré dans le tableau~\ref{tab:dsu_ccl}.}
+\caption{Optimisations retenues ; le surcoût de \texttt{validate=True} est mesuré dans le tableau~\ref{tab:dsu_ccl}.}
 \label{fig:optimisations}
 \end{figure}
 
 \begin{itemize}\setlength{\itemsep}{1pt}\setlength{\topsep}{2pt}
 \item \textbf{Une seule matrice.} $L$ sert de marque de visite et d'étiquette ; une matrice de visites séparée coûterait un second tableau $H \times W$ (de l'ordre de 34~Mo à $2048^2$ pour une liste de listes Python). Le gain croît avec la taille de l'image.
 \item \textbf{Marquage à l'empilement.} Sans lui, un pixel peut être empilé jusqu'à 4 ou 8 fois (une fois par voisin), ce qui multiplie le travail et gonfle la pile au-delà de $N$ ; avec lui, chaque pixel entre une seule fois. Le gain se voit surtout sur les grandes régions denses. Ces deux premiers gains sont analysés, non mesurés isolément.
-\item \textbf{Voisinage causal.} Le balayage d'Union-Find ne regarde que les voisins déjà visités (2 ou 4), soit la moitié des tests du DFS. Cela n'est possible que pour une méthode à deux passes ; le DFS doit tester tous les voisins. Cette réduction contribue au rapport 8/4 d'environ 1,6 mesuré plus haut.
-\item \textbf{\texttt{validate=False}.} Il supprime la vérification (rectangulaire, valeurs 0/1) et fait gagner 2 à 17~\% ; il n'est utile que si l'image est déjà garantie valide, comme les images générées ici.
+\item \textbf{Voisinage causal.} Le balayage d'Union-Find ne regarde que les voisins déjà visités (2 ou 4), soit la moitié des tests du DFS. Cela n'est possible que pour une méthode à deux passes ; le DFS doit tester tous les voisins. Le rapport 8/4 mesuré (environ 1,6 en moyenne) reste inférieur au rapport 2 des nombres de voisins testés : le test des voisins n'est qu'une partie du coût.
+\item \textbf{\texttt{validate=False}.} Il supprime la vérification (rectangulaire, valeurs 0/1) , qui ajoute 2 à 17~\% de temps (tableau~\ref{tab:dsu_ccl}) ; il n'est utile que si l'image est déjà garantie valide, comme les images générées ici.
 \end{itemize}
 
 % ==========================================
@@ -653,9 +651,9 @@ La figure~\ref{fig:bilan} résume le comparatif des trois algorithmes.
 \node[titre] at (0,2) {DFS itératif};
 \node[titre] at (4.9,2) {DFS récursif};
 \node[titre] at (9.8,2) {Union-Find};
-\node[bvert,text width=4.1cm,minimum height=1.3cm] at (0,0.8) {Le plus rapide, sans limite de récursion};
+\node[bvert,text width=4.1cm,minimum height=1.3cm] at (0,0.8) {Le plus rapide en 4-connexité, sans limite de récursion};
 \node[bor,text width=4.1cm,minimum height=1.3cm] at (4.9,0.8) {Le plus gourmand en mémoire, profondeur $O(N)$};
-\node[bbleu,text width=4.1cm,minimum height=1.3cm] at (9.8,0.8) {Mémoire liée au nombre d'étiquettes ; DSU optimisé utile sur les chaînes};
+\node[bbleu,text width=4.1cm,minimum height=1.3cm] at (9.8,0.8) {Mémoire la plus faible sur les grandes images ; DSU optimisé utile sur les chaînes};
 \node[note] at (0,-0.2) {$\Theta(N)$};
 \node[note] at (4.9,-0.2) {$\Theta(N)$};
 \node[note] at (9.8,-0.2) {$O(N\,\alpha(N))$};
@@ -664,8 +662,7 @@ La figure~\ref{fig:bilan} résume le comparatif des trois algorithmes.
 \label{fig:bilan}
 \end{figure}
 
-Les trois algorithmes ont un temps quasi linéaire en le nombre de pixels ($\Theta(N)$ pour les DFS, $O(N\,\alpha(N))$ pour Union-Find, avec $\alpha(N) \le 4$ en pratique) identifient, pour une connexité donnée, les mêmes composantes connexes. La numérotation des étiquettes peut toutefois différer selon l'algorithme. Sur les jeux d'essai étudiés,\textbf{ le DFS itératif} présente le meilleur compromis entre temps d'exécution et consommation mémoire ; la 8-connexité coûte environ 1,6 fois plus que la 4-connexité ; le DSU optimisé n'apporte un gain net que si les fusions forment de longues chaînes.
-
+Les trois algorithmes ont un temps quasi linéaire par rapport au nombre de pixels ($\Theta(N)$ pour les DFS, $O(N\,\alpha(N))$ pour Union-Find, avec $\alpha(N) \le 4$ en pratique) et produisent, pour une connexité donnée, exactement les mêmes étiquettes. Sur les jeux d'essai, le \textbf{DFS itératif} est le plus rapide en 4-connexité à $2048^2$ et n'est pas limité par la récursion, tandis qu'Union-Find est le plus économe en mémoire sur les grandes images (sauf sur les pixels isolés) : le DFS itératif offre donc un bon compromis, sans être le meilleur sur les deux critères. La 8-connexité coûte environ 1,6 fois plus que la 4-connexité ; le DSU optimisé n'apporte un gain net que si les fusions forment de longues chaînes.
 \newpage
 \begin{thebibliography}{9}
 \bibitem{rosenfeld1966} A. Rosenfeld, J. L. Pfaltz, \textit{Sequential Operations in Digital Picture Processing}, Journal of the ACM, 1966.
